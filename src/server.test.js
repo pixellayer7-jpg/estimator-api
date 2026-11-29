@@ -50,7 +50,7 @@ describe('estimator-api', () => {
     const res = await app.inject({ method: 'GET', url: '/' })
     assert.strictEqual(res.statusCode, 200)
     assert.strictEqual(res.headers['x-content-type-options'], 'nosniff')
-    assert.strictEqual(res.headers['x-api-version'], '2.6.0')
+    assert.strictEqual(res.headers['x-api-version'], '2.7.0')
     const body = JSON.parse(res.body)
     assert.strictEqual(body.service, 'estimator-api')
     assert.ok(body.links?.landing)
@@ -65,7 +65,7 @@ describe('estimator-api', () => {
     const body = JSON.parse(res.body)
     assert.strictEqual(body.ok, true)
     assert.strictEqual(body.storage, 'ready')
-    assert.strictEqual(body.version, '2.6.0')
+    assert.strictEqual(body.version, '2.7.0')
     assert.strictEqual(body.storageDriver, 'sqlite')
   })
 
@@ -594,7 +594,7 @@ describe('estimator-api', () => {
     assert.ok(typeof body.totalLeads === 'number')
     assert.ok(body.quotesByStatus)
     assert.ok(body.leadsByStatus)
-    assert.strictEqual(body.version, '2.6.0')
+    assert.strictEqual(body.version, '2.7.0')
   })
 
   it('GET /api/v1/backup requires token and returns a SQLite file', async () => {
@@ -721,6 +721,64 @@ describe('estimator-api', () => {
     assert.strictEqual(list.statusCode, 200)
     const body = JSON.parse(list.body)
     assert.ok(body.items.some((l) => l.email === 'lead@example.com'))
+  })
+
+  it('GET /api/v1/export quotes and leads as json/csv', async () => {
+    await store.writeQuotes([])
+    await leadsStore.writeLeads([])
+    const post = await app.inject({
+      method: 'POST',
+      url: '/api/v1/quotes',
+      headers: { 'content-type': 'application/json' },
+      payload: JSON.stringify({
+        projectType: 'landing',
+        addOnIds: [],
+        extraSections: '0',
+        min: 10,
+        max: 20,
+        lang: 'en',
+      }),
+    })
+    const { id } = JSON.parse(post.body)
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/leads',
+      headers: { 'content-type': 'application/json' },
+      payload: JSON.stringify({
+        name: 'Export Ada',
+        email: 'export@example.com',
+        message: 'hi',
+      }),
+    })
+
+    const bad = await app.inject({ url: '/api/v1/export/quotes?format=xml' })
+    assert.strictEqual(bad.statusCode, 400)
+    const badLeads = await app.inject({
+      url: '/api/v1/export/leads?format=xml',
+    })
+    assert.strictEqual(badLeads.statusCode, 400)
+
+    const jsonRes = await app.inject({
+      url: '/api/v1/export/quotes?format=json',
+    })
+    assert.strictEqual(jsonRes.statusCode, 200)
+    assert.match(jsonRes.headers['content-type'], /application\/json/)
+    assert.match(
+      jsonRes.headers['content-disposition'] || '',
+      /attachment; filename="pixelayer-quotes-/
+    )
+    const rows = JSON.parse(jsonRes.body)
+    assert.ok(Array.isArray(rows))
+    assert.ok(rows.some((r) => r.id === id))
+    assert.strictEqual(jsonRes.headers['x-export-count'], String(rows.length))
+
+    const csvRes = await app.inject({
+      url: '/api/v1/export/leads?format=csv&q=Export',
+    })
+    assert.strictEqual(csvRes.statusCode, 200)
+    assert.match(csvRes.headers['content-type'], /text\/csv/)
+    assert.match(csvRes.body, /Export Ada/)
+    assert.match(csvRes.body, /export@example.com/)
   })
 
   it('PATCH quote/lead notes without requiring status', async () => {

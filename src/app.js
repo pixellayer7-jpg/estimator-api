@@ -26,6 +26,7 @@ import {
   leadStatusBreakdown,
 } from './leadsStore.js'
 import { appendAuditEvent, listAuditEvents } from './auditStore.js'
+import { collectExportRows, rowsToCsv } from './exportFormat.js'
 
 const AUDIT_ACTIONS = ['quote.patch', 'lead.patch', 'backup.download']
 
@@ -173,6 +174,32 @@ function parseListQuery(query, allowedStatuses) {
   return { limit, offset, status, q }
 }
 
+/**
+ * @returns {{ format: 'json'|'csv', status: string|null, q: string|null } | { error: string }}
+ */
+function parseExportQuery(query, allowedStatuses) {
+  let format = 'json'
+  const rawFormat = query?.format
+  if (rawFormat !== undefined && rawFormat !== '') {
+    const f = String(rawFormat).trim().toLowerCase()
+    if (f !== 'json' && f !== 'csv') {
+      return { error: 'Invalid format' }
+    }
+    format = f
+  }
+  const parsed = parseListQuery(
+    { status: query?.status, q: query?.q },
+    allowedStatuses
+  )
+  if (parsed.error) return parsed
+  return { format, status: parsed.status, q: parsed.q }
+}
+
+function stampFilename(resource, format) {
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
+  return `pixelayer-${resource}-${stamp}.${format}`
+}
+
 export function buildOpenApiDocument(version) {
   const bearer = [{ bearerAuth: [] }]
   const uuidParam = {
@@ -244,6 +271,7 @@ export function buildOpenApiDocument(version) {
       { name: 'Leads' },
       { name: 'Backup' },
       { name: 'Audit' },
+      { name: 'Export' },
     ],
     components: {
       securitySchemes: {
@@ -422,6 +450,80 @@ export function buildOpenApiDocument(version) {
             400: { description: 'Invalid action' },
             401: { description: 'Unauthorized when tokens configured' },
             403: { description: 'Authenticated but role cannot audit' },
+          },
+        },
+      },
+      '/api/v1/export/quotes': {
+        get: {
+          tags: ['Export'],
+          summary: 'Download quotes as JSON or CSV',
+          description:
+            'Requires list permission. Optional `status` / `q` filters. Caps at 5000 rows. Attachment download.',
+          security: bearer,
+          parameters: [
+            {
+              name: 'format',
+              in: 'query',
+              schema: {
+                type: 'string',
+                enum: ['json', 'csv'],
+                default: 'json',
+              },
+            },
+            {
+              name: 'status',
+              in: 'query',
+              schema: { type: 'string', enum: QUOTE_STATUSES },
+            },
+            {
+              name: 'q',
+              in: 'query',
+              schema: { type: 'string', maxLength: 100 },
+            },
+          ],
+          responses: {
+            200: {
+              description: 'File download (application/json or text/csv)',
+            },
+            400: { description: 'Invalid format or status' },
+            401: { description: 'Unauthorized when tokens configured' },
+          },
+        },
+      },
+      '/api/v1/export/leads': {
+        get: {
+          tags: ['Export'],
+          summary: 'Download leads as JSON or CSV',
+          description:
+            'Requires list permission. Optional `status` / `q` filters. Caps at 5000 rows. Attachment download.',
+          security: bearer,
+          parameters: [
+            {
+              name: 'format',
+              in: 'query',
+              schema: {
+                type: 'string',
+                enum: ['json', 'csv'],
+                default: 'json',
+              },
+            },
+            {
+              name: 'status',
+              in: 'query',
+              schema: { type: 'string', enum: LEAD_STATUSES },
+            },
+            {
+              name: 'q',
+              in: 'query',
+              schema: { type: 'string', maxLength: 100 },
+            },
+          ],
+          responses: {
+            200: {
+              description: 'File download (application/json or text/csv)',
+            },
+            400: { description: 'Invalid format or status' },
+            401: { description: 'Unauthorized when tokens configured' },
           },
         },
       },
@@ -749,6 +851,8 @@ export default async function buildApp(options = {}) {
       me: 'GET /api/v1/me',
       backup: 'GET /api/v1/backup',
       audit: 'GET /api/v1/audit?limit=20&offset=0&action=',
+      exportQuotes: 'GET /api/v1/export/quotes?format=json|csv&status=&q=',
+      exportLeads: 'GET /api/v1/export/leads?format=json|csv&status=&q=',
     },
   }))
 
@@ -814,6 +918,61 @@ export default async function buildApp(options = {}) {
       items: page.items,
     }
   })
+
+  async function sendExport(reply, resource, rows, format) {
+    const filename = stampFilename(resource, format)
+    if (format === 'csv') {
+      const body = rowsToCsv(rows)
+      return reply
+        .header('Content-Type', 'text/csv; charset=utf-8')
+        .header('Content-Disposition', `attachment; filename="${filename}"`)
+        .header('X-Export-Count', String(rows.length))
+        .send(body)
+    }
+    return reply
+      .header('Content-Type', 'application/json; charset=utf-8')
+      .header('Content-Disposition', `attachment; filename="${filename}"`)
+      .header('X-Export-Count', String(rows.length))
+      .send(JSON.stringify(rows, null, 2))
+  }
+
+  app.get(
+    '/api/v1/export/quotes',
+    {
+      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+    },
+    async (request, reply) => {
+      if (!authorize(request, reply, 'list')) return
+      const parsed = parseExportQuery(request.query, QUOTE_STATUSES)
+      if (parsed.error) {
+        return reply.code(400).send({ error: parsed.error })
+      }
+      const rows = await collectExportRows(listQuotesRecent, {
+        status: parsed.status,
+        q: parsed.q,
+      })
+      return sendExport(reply, 'quotes', rows, parsed.format)
+    }
+  )
+
+  app.get(
+    '/api/v1/export/leads',
+    {
+      config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
+    },
+    async (request, reply) => {
+      if (!authorize(request, reply, 'list')) return
+      const parsed = parseExportQuery(request.query, LEAD_STATUSES)
+      if (parsed.error) {
+        return reply.code(400).send({ error: parsed.error })
+      }
+      const rows = await collectExportRows(listLeadsRecent, {
+        status: parsed.status,
+        q: parsed.q,
+      })
+      return sendExport(reply, 'leads', rows, parsed.format)
+    }
+  )
 
   app.get(
     '/api/v1/backup',

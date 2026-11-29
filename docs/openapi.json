@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "PixelLayer estimator-api",
-    "version": "2.6.0",
+    "version": "2.7.0",
     "description": "Quote + lead CRM for PixelLayer. Default storage is SQLite; set DATABASE_URL for PostgreSQL. Public GET by quote UUID. Bearer auth via LIST_QUOTES_TOKEN (admin) and/or API_TOKENS (admin|crm|readonly). Backup and audit log are admin-only; backup is SQLite-only.",
     "contact": {
       "name": "PixelLayer L.L.C",
@@ -35,6 +35,9 @@
     },
     {
       "name": "Audit"
+    },
+    {
+      "name": "Export"
     }
   ],
   "components": {
@@ -359,7 +362,7 @@
             "qualified": 0,
             "closed": 0
           },
-          "version": "2.6.0"
+          "version": "2.7.0"
         }
       }
     }
@@ -553,6 +556,126 @@
           },
           "403": {
             "description": "Authenticated but role cannot audit"
+          }
+        }
+      }
+    },
+    "/api/v1/export/quotes": {
+      "get": {
+        "tags": [
+          "Export"
+        ],
+        "summary": "Download quotes as JSON or CSV",
+        "description": "Requires list permission. Optional `status` / `q` filters. Caps at 5000 rows. Attachment download.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "default": "json"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "sent",
+                "accepted",
+                "declined"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File download (application/json or text/csv)"
+          },
+          "400": {
+            "description": "Invalid format or status"
+          },
+          "401": {
+            "description": "Unauthorized when tokens configured"
+          }
+        }
+      }
+    },
+    "/api/v1/export/leads": {
+      "get": {
+        "tags": [
+          "Export"
+        ],
+        "summary": "Download leads as JSON or CSV",
+        "description": "Requires list permission. Optional `status` / `q` filters. Caps at 5000 rows. Attachment download.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "default": "json"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "new",
+                "contacted",
+                "qualified",
+                "closed"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File download (application/json or text/csv)"
+          },
+          "400": {
+            "description": "Invalid format or status"
+          },
+          "401": {
+            "description": "Unauthorized when tokens configured"
           }
         }
       }

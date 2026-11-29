@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.0
+
+- Export: `GET /api/v1/export/quotes` and `/api/v1/export/leads` download JSON or CSV (`format`, optional `status` / `q`)
+- Auth: list permission (readonly OK); attachment headers + `X-Export-Count`; capped at 5000 rows
+- OpenAPI Export tag; rate limit 10/min
+
 ## 2.6.0
 
 - Quotes/leads: optional `notes` field (max 4000 chars); list/get include `notes`

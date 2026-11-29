@@ -7,25 +7,27 @@ Minimal **Node.js + Fastify** service for **PixelLayer** to **save** calculator 
 
 **Live frontends:** [Landing](https://pixellayer7-jpg.github.io/1/) · [Quote calculator](https://pixellayer7-jpg.github.io/project-estimator/) · [CRM admin](https://pixellayer7-jpg.github.io/project-estimator/?admin=1) (wire with `VITE_QUOTE_API_URL` / `VITE_LEAD_API_URL` + CORS when deployed).
 
-## What it does (v2.6.0)
+## What it does (v2.7.0)
 
-| Method  | Path                   | Auth                | Description                                                                                                                                                                       |
-| ------- | ---------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`   | `/`                    | —                   | Service name, version, and endpoint map (JSON)                                                                                                                                    |
-| `GET`   | `/health`              | —                   | Liveness + storage writable check; includes `version`                                                                                                                             |
-| `GET`   | `/api/v1/openapi.json` | —                   | OpenAPI 3.0.3 with schemas, request/response examples, Bearer security (static copy: [`docs/openapi.json`](./docs/openapi.json))                                                  |
-| `GET`   | `/api/v1/me`           | Bearer if token set | Current `{ auth, role, permissions }` (`auth=open` when no tokens configured)                                                                                                     |
-| `GET`   | `/api/v1/stats`        | —                   | `{ totalQuotes, totalLeads, quotesByStatus, leadsByStatus, version }`                                                                                                             |
-| `GET`   | `/api/v1/backup`       | Admin Bearer        | Download SQLite snapshot (`application/vnd.sqlite3`). Needs admin token (503 if none configured). Offline: `npm run backup`                                                       |
-| `GET`   | `/api/v1/audit`        | Admin (if tokens)   | Audit log for successful PATCH + backup (`limit` / `offset` / optional `action`). Open in local/dev when no tokens are set                                                        |
-| `GET`   | `/api/v1/quotes`       | Bearer if token set | List quotes (newest first); `limit` 1–100, `offset`, optional `status` / `q` (quoteRef or id). Returns `{ count, total, limit, offset, status, q, items }` (items omit `summary`) |
-| `POST`  | `/api/v1/quotes`       | —                   | Save quote snapshot (JSON Schema). Returns `{ id, createdAt, path, loadQuery, links }` with `links.calculator` / `links.contact`                                                  |
-| `GET`   | `/api/v1/quotes/:id`   | —                   | Load one saved quote (UUID). Public share link                                                                                                                                    |
-| `PATCH` | `/api/v1/quotes/:id`   | write role          | Update quote `status` and/or `notes` (max 4000)                                                                                                                                   |
-| `GET`   | `/api/v1/leads`        | Bearer if token set | List leads (newest first); `limit` / `offset` / optional `status` / `q` (name, email, quoteRef). Same page shape as quotes                                                        |
-| `POST`  | `/api/v1/leads`        | —                   | Store contact lead (`name`, `email`, `message` required; optional `subject`, `projectType`, `timeline`, `quoteRef`, `source`, `lang`). Default `status: new`                      |
-| `GET`   | `/api/v1/leads/:id`    | Bearer if token set | Load one lead by UUID                                                                                                                                                             |
-| `PATCH` | `/api/v1/leads/:id`    | write role          | Update lead `status` and/or `notes` (max 4000)                                                                                                                                    |
+| Method  | Path                    | Auth                | Description                                                                                                                                                                       |
+| ------- | ----------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`   | `/`                     | —                   | Service name, version, and endpoint map (JSON)                                                                                                                                    |
+| `GET`   | `/health`               | —                   | Liveness + storage writable check; includes `version`                                                                                                                             |
+| `GET`   | `/api/v1/openapi.json`  | —                   | OpenAPI 3.0.3 with schemas, request/response examples, Bearer security (static copy: [`docs/openapi.json`](./docs/openapi.json))                                                  |
+| `GET`   | `/api/v1/me`            | Bearer if token set | Current `{ auth, role, permissions }` (`auth=open` when no tokens configured)                                                                                                     |
+| `GET`   | `/api/v1/stats`         | —                   | `{ totalQuotes, totalLeads, quotesByStatus, leadsByStatus, version }`                                                                                                             |
+| `GET`   | `/api/v1/backup`        | Admin Bearer        | Download SQLite snapshot (`application/vnd.sqlite3`). Needs admin token (503 if none configured). Offline: `npm run backup`                                                       |
+| `GET`   | `/api/v1/audit`         | Admin (if tokens)   | Audit log for successful PATCH + backup (`limit` / `offset` / optional `action`). Open in local/dev when no tokens are set                                                        |
+| `GET`   | `/api/v1/export/quotes` | list role           | Download all matching quotes as JSON or CSV (`format`, optional `status` / `q`). Attachment + `X-Export-Count`; capped at 5000 rows (10/min)                                      |
+| `GET`   | `/api/v1/export/leads`  | list role           | Same for leads                                                                                                                                                                    |
+| `GET`   | `/api/v1/quotes`        | Bearer if token set | List quotes (newest first); `limit` 1–100, `offset`, optional `status` / `q` (quoteRef or id). Returns `{ count, total, limit, offset, status, q, items }` (items omit `summary`) |
+| `POST`  | `/api/v1/quotes`        | —                   | Save quote snapshot (JSON Schema). Returns `{ id, createdAt, path, loadQuery, links }` with `links.calculator` / `links.contact`                                                  |
+| `GET`   | `/api/v1/quotes/:id`    | —                   | Load one saved quote (UUID). Public share link                                                                                                                                    |
+| `PATCH` | `/api/v1/quotes/:id`    | write role          | Update quote `status` and/or `notes` (max 4000)                                                                                                                                   |
+| `GET`   | `/api/v1/leads`         | Bearer if token set | List leads (newest first); `limit` / `offset` / optional `status` / `q` (name, email, quoteRef). Same page shape as quotes                                                        |
+| `POST`  | `/api/v1/leads`         | —                   | Store contact lead (`name`, `email`, `message` required; optional `subject`, `projectType`, `timeline`, `quoteRef`, `source`, `lang`). Default `status: new`                      |
+| `GET`   | `/api/v1/leads/:id`     | Bearer if token set | Load one lead by UUID                                                                                                                                                             |
+| `PATCH` | `/api/v1/leads/:id`     | write role          | Update lead `status` and/or `notes` (max 4000)                                                                                                                                    |
 
 **Auth note:** Configure **`LIST_QUOTES_TOKEN`** (admin) and/or **`API_TOKENS`** (`admin:…,crm:…,readonly:…` or JSON). Roles: **admin** list+write+backup+audit · **crm** list+write · **readonly** list. Missing/wrong token → **401**; authenticated but insufficient role → **403**. Single-quote `GET /api/v1/quotes/:id` stays public. Leave tokens empty for local/dev open mode.
 
@@ -79,6 +81,10 @@ curl -s -X PATCH http://localhost:3000/api/v1/leads/<uuid> \
   -H "content-type: application/json" \
   -H "authorization: Bearer $LIST_QUOTES_TOKEN" \
   -d '{"status":"contacted"}'
+curl -s "http://localhost:3000/api/v1/export/quotes?format=csv" \
+  -H "authorization: Bearer $LIST_QUOTES_TOKEN" -o quotes.csv
+curl -s "http://localhost:3000/api/v1/export/leads?format=json&q=Ada" \
+  -H "authorization: Bearer $LIST_QUOTES_TOKEN" -o leads.json
 ```
 
 ## Environment

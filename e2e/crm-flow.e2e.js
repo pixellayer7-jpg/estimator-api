@@ -128,6 +128,26 @@ test.describe('CRM API flow (real HTTP)', () => {
     expect(auditBody.items.some((e) => e.action === 'quote.patch')).toBe(true)
     expect(auditBody.items.some((e) => e.action === 'lead.patch')).toBe(true)
 
+    const exportJson = await request.get('/api/v1/export/quotes?format=json', {
+      headers: { Authorization: `Bearer ${E2E_TOKEN}` },
+    })
+    expect(exportJson.status()).toBe(200)
+    expect(exportJson.headers()['content-disposition'] || '').toMatch(
+      /attachment; filename="pixelayer-quotes-/
+    )
+    const exportRows = await exportJson.json()
+    expect(exportRows.some((r) => r.id === quoteId)).toBe(true)
+
+    const exportCsv = await request.get(
+      '/api/v1/export/leads?format=csv&q=e2e',
+      {
+        headers: { Authorization: `Bearer ${E2E_TOKEN}` },
+      }
+    )
+    expect(exportCsv.status()).toBe(200)
+    expect(exportCsv.headers()['content-type']).toContain('text/csv')
+    expect(await exportCsv.text()).toMatch(/e2e/i)
+
     const stats = await request.get('/api/v1/stats')
     expect(stats.status()).toBe(200)
     const s = await stats.json()
