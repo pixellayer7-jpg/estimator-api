@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "PixelLayer estimator-api",
-    "version": "2.7.0",
+    "version": "2.8.0",
     "description": "Quote + lead CRM for PixelLayer. Default storage is SQLite; set DATABASE_URL for PostgreSQL. Public GET by quote UUID. Bearer auth via LIST_QUOTES_TOKEN (admin) and/or API_TOKENS (admin|crm|readonly). Backup and audit log are admin-only; backup is SQLite-only.",
     "contact": {
       "name": "PixelLayer L.L.C",
@@ -362,7 +362,7 @@
             "qualified": 0,
             "closed": 0
           },
-          "version": "2.7.0"
+          "version": "2.8.0"
         }
       }
     }
@@ -701,6 +701,79 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/v1/stats/series": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Quote and lead created-at time series",
+        "description": "UTC day or ISO-week buckets for CRM charts. Public. `grain=day|week`, `days` 1–90 (default 14 day / 56 week).",
+        "parameters": [
+          {
+            "name": "grain",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week"
+              ],
+              "default": "day"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 90
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Filled series (zeros for empty buckets)",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "sample": {
+                    "value": {
+                      "grain": "day",
+                      "days": 14,
+                      "quotes": [
+                        {
+                          "bucket": "2026-11-28",
+                          "count": 0
+                        },
+                        {
+                          "bucket": "2026-11-29",
+                          "count": 2
+                        }
+                      ],
+                      "leads": [
+                        {
+                          "bucket": "2026-11-28",
+                          "count": 1
+                        },
+                        {
+                          "bucket": "2026-11-29",
+                          "count": 0
+                        }
+                      ],
+                      "version": "2.8.0"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid grain or days"
           }
         }
       }

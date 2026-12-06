@@ -42,3 +42,7 @@ export async function updateLeadById(id, patch) {
 export async function leadStatusBreakdown() {
   return impl().leadStatusBreakdown()
 }
+
+export async function leadCreatedBuckets(grain, sinceIso) {
+  return impl().leadCreatedBuckets(grain, sinceIso)
+}

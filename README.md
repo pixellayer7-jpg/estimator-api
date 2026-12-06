@@ -7,7 +7,7 @@ Minimal **Node.js + Fastify** service for **PixelLayer** to **save** calculator 
 
 **Live frontends:** [Landing](https://pixellayer7-jpg.github.io/1/) · [Quote calculator](https://pixellayer7-jpg.github.io/project-estimator/) · [CRM admin](https://pixellayer7-jpg.github.io/project-estimator/?admin=1) (wire with `VITE_QUOTE_API_URL` / `VITE_LEAD_API_URL` + CORS when deployed).
 
-## What it does (v2.7.0)
+## What it does (v2.8.0)
 
 | Method  | Path                    | Auth                | Description                                                                                                                                                                       |
 | ------- | ----------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -16,6 +16,7 @@ Minimal **Node.js + Fastify** service for **PixelLayer** to **save** calculator 
 | `GET`   | `/api/v1/openapi.json`  | —                   | OpenAPI 3.0.3 with schemas, request/response examples, Bearer security (static copy: [`docs/openapi.json`](./docs/openapi.json))                                                  |
 | `GET`   | `/api/v1/me`            | Bearer if token set | Current `{ auth, role, permissions }` (`auth=open` when no tokens configured)                                                                                                     |
 | `GET`   | `/api/v1/stats`         | —                   | `{ totalQuotes, totalLeads, quotesByStatus, leadsByStatus, version }`                                                                                                             |
+| `GET`   | `/api/v1/stats/series`  | —                   | Created-at time series (`grain=day\|week`, `days` 1–90); filled `{ bucket, count }` for quotes and leads                                                                          |
 | `GET`   | `/api/v1/backup`        | Admin Bearer        | Download SQLite snapshot (`application/vnd.sqlite3`). Needs admin token (503 if none configured). Offline: `npm run backup`                                                       |
 | `GET`   | `/api/v1/audit`         | Admin (if tokens)   | Audit log for successful PATCH + backup (`limit` / `offset` / optional `action`). Open in local/dev when no tokens are set                                                        |
 | `GET`   | `/api/v1/export/quotes` | list role           | Download all matching quotes as JSON or CSV (`format`, optional `status` / `q`). Attachment + `X-Export-Count`; capped at 5000 rows (10/min)                                      |

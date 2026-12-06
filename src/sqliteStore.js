@@ -1,4 +1,5 @@
 ﻿import { getDb } from './db.js'
+import { countCreatedBuckets } from './statsSeries.js'
 
 const MAX_QUOTES = 10_000
 
@@ -255,6 +256,23 @@ export async function quoteStatusBreakdown() {
     else counts.draft += 1
   }
   return counts
+}
+
+/**
+ * Counts quotes by created_at bucket (UTC day or ISO week).
+ * @param {'day'|'week'} grain
+ * @param {string} sinceIso
+ * @returns {Promise<{ bucket: string, count: number }[]>}
+ */
+export async function quoteCreatedBuckets(grain, sinceIso) {
+  const db = getDb()
+  const rows = db
+    .prepare('SELECT created_at FROM quotes WHERE created_at >= ?')
+    .all(sinceIso)
+  return countCreatedBuckets(
+    grain,
+    rows.map((r) => r.created_at)
+  )
 }
 
 /** Verify DATA_DIR SQLite is writable (for /health). */

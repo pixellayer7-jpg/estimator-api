@@ -1,4 +1,5 @@
 import * as pg from './pg.js'
+import { countCreatedBuckets } from './statsSeries.js'
 
 const MAX_QUOTES = 10_000
 
@@ -250,6 +251,17 @@ export async function quoteStatusBreakdown() {
     else counts.draft += 1
   }
   return counts
+}
+
+export async function quoteCreatedBuckets(grain, sinceIso) {
+  const { rows } = await pg.query(
+    'SELECT created_at FROM quotes WHERE created_at >= $1',
+    [sinceIso]
+  )
+  return countCreatedBuckets(
+    grain,
+    rows.map((r) => r.created_at)
+  )
 }
 
 export async function checkStorageReady() {

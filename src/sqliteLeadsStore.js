@@ -1,4 +1,5 @@
 ﻿import { getDb } from './db.js'
+import { countCreatedBuckets } from './statsSeries.js'
 
 const MAX_LEADS = 10_000
 
@@ -252,4 +253,19 @@ export async function leadStatusBreakdown() {
     else counts.new += 1
   }
   return counts
+}
+
+/**
+ * @param {'day'|'week'} grain
+ * @param {string} sinceIso
+ */
+export async function leadCreatedBuckets(grain, sinceIso) {
+  const db = getDb()
+  const rows = db
+    .prepare('SELECT created_at FROM leads WHERE created_at >= ?')
+    .all(sinceIso)
+  return countCreatedBuckets(
+    grain,
+    rows.map((r) => r.created_at)
+  )
 }

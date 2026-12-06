@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.8.0
+
+- Stats series: `GET /api/v1/stats/series?grain=day|week&days=` — UTC day / ISO-week created-at buckets for quotes and leads (public; zeros filled)
+- OpenAPI + catalog entry; dual SQLite/Postgres store helpers
+
 ## 2.7.0
 
 - Export: `GET /api/v1/export/quotes` and `/api/v1/export/leads` download JSON or CSV (`format`, optional `status` / `q`)

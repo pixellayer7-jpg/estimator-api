@@ -16,6 +16,7 @@ import {
   countQuotes,
   updateQuoteById,
   quoteStatusBreakdown,
+  quoteCreatedBuckets,
 } from './store.js'
 import {
   appendLead,
@@ -24,9 +25,16 @@ import {
   findLeadById,
   updateLeadById,
   leadStatusBreakdown,
+  leadCreatedBuckets,
 } from './leadsStore.js'
 import { appendAuditEvent, listAuditEvents } from './auditStore.js'
 import { collectExportRows, rowsToCsv } from './exportFormat.js'
+import {
+  fillSeries,
+  listBucketKeys,
+  parseSeriesQuery,
+  sinceIsoForDays,
+} from './statsSeries.js'
 
 const AUDIT_ACTIONS = ['quote.patch', 'lead.patch', 'backup.download']
 
@@ -242,6 +250,19 @@ export function buildOpenApiDocument(version) {
     totalLeads: 2,
     quotesByStatus: { draft: 1, sent: 1, accepted: 1, declined: 0 },
     leadsByStatus: { new: 1, contacted: 1, qualified: 0, closed: 0 },
+    version,
+  }
+  const statsSeriesExample = {
+    grain: 'day',
+    days: 14,
+    quotes: [
+      { bucket: '2026-11-28', count: 0 },
+      { bucket: '2026-11-29', count: 2 },
+    ],
+    leads: [
+      { bucket: '2026-11-28', count: 1 },
+      { bucket: '2026-11-29', count: 0 },
+    ],
     version,
   }
 
@@ -543,6 +564,39 @@ export function buildOpenApiDocument(version) {
                 },
               },
             },
+          },
+        },
+      },
+      '/api/v1/stats/series': {
+        get: {
+          tags: ['System'],
+          summary: 'Quote and lead created-at time series',
+          description:
+            'UTC day or ISO-week buckets for CRM charts. Public. `grain=day|week`, `days` 1–90 (default 14 day / 56 week).',
+          parameters: [
+            {
+              name: 'grain',
+              in: 'query',
+              schema: { type: 'string', enum: ['day', 'week'], default: 'day' },
+            },
+            {
+              name: 'days',
+              in: 'query',
+              schema: { type: 'integer', minimum: 1, maximum: 90 },
+            },
+          ],
+          responses: {
+            200: {
+              description: 'Filled series (zeros for empty buckets)',
+              content: {
+                'application/json': {
+                  examples: {
+                    sample: { value: statsSeriesExample },
+                  },
+                },
+              },
+            },
+            400: { description: 'Invalid grain or days' },
           },
         },
       },
@@ -848,6 +902,7 @@ export default async function buildApp(options = {}) {
       patchLead: 'PATCH /api/v1/leads/:id',
       openapi: 'GET /api/v1/openapi.json',
       stats: 'GET /api/v1/stats',
+      statsSeries: 'GET /api/v1/stats/series?grain=day|week&days=',
       me: 'GET /api/v1/me',
       backup: 'GET /api/v1/backup',
       audit: 'GET /api/v1/audit?limit=20&offset=0&action=',
@@ -1027,6 +1082,27 @@ export default async function buildApp(options = {}) {
       totalLeads,
       quotesByStatus,
       leadsByStatus,
+      version: pkg.version,
+    }
+  })
+
+  app.get('/api/v1/stats/series', async (request, reply) => {
+    const parsed = parseSeriesQuery(request.query)
+    if (parsed.error) {
+      return reply.code(400).send({ error: parsed.error })
+    }
+    const { grain, days } = parsed
+    const since = sinceIsoForDays(days)
+    const keys = listBucketKeys(grain, days)
+    const [quoteRows, leadRows] = await Promise.all([
+      quoteCreatedBuckets(grain, since),
+      leadCreatedBuckets(grain, since),
+    ])
+    return {
+      grain,
+      days,
+      quotes: fillSeries(keys, quoteRows),
+      leads: fillSeries(keys, leadRows),
       version: pkg.version,
     }
   })

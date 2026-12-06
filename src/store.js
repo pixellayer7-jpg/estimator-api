@@ -43,6 +43,10 @@ export async function quoteStatusBreakdown() {
   return impl().quoteStatusBreakdown()
 }
 
+export async function quoteCreatedBuckets(grain, sinceIso) {
+  return impl().quoteCreatedBuckets(grain, sinceIso)
+}
+
 export async function checkStorageReady() {
   return impl().checkStorageReady()
 }

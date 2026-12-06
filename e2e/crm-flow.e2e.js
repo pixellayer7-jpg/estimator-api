@@ -155,6 +155,13 @@ test.describe('CRM API flow (real HTTP)', () => {
     expect(s.totalLeads).toBeGreaterThanOrEqual(1)
     expect(s.quotesByStatus.sent).toBeGreaterThanOrEqual(1)
     expect(s.leadsByStatus.contacted).toBeGreaterThanOrEqual(1)
+
+    const series = await request.get('/api/v1/stats/series?grain=day&days=7')
+    expect(series.status()).toBe(200)
+    const seriesBody = await series.json()
+    expect(seriesBody.grain).toBe('day')
+    expect(seriesBody.quotes).toHaveLength(7)
+    expect(seriesBody.quotes.some((b) => b.count >= 1)).toBe(true)
   })
 
   test('GET backup is Bearer-gated SQLite snapshot', async ({ request }) => {

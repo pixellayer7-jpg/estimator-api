@@ -50,7 +50,7 @@ describe('estimator-api', () => {
     const res = await app.inject({ method: 'GET', url: '/' })
     assert.strictEqual(res.statusCode, 200)
     assert.strictEqual(res.headers['x-content-type-options'], 'nosniff')
-    assert.strictEqual(res.headers['x-api-version'], '2.7.0')
+    assert.strictEqual(res.headers['x-api-version'], '2.8.0')
     const body = JSON.parse(res.body)
     assert.strictEqual(body.service, 'estimator-api')
     assert.ok(body.links?.landing)
@@ -65,7 +65,7 @@ describe('estimator-api', () => {
     const body = JSON.parse(res.body)
     assert.strictEqual(body.ok, true)
     assert.strictEqual(body.storage, 'ready')
-    assert.strictEqual(body.version, '2.7.0')
+    assert.strictEqual(body.version, '2.8.0')
     assert.strictEqual(body.storageDriver, 'sqlite')
   })
 
@@ -594,7 +594,60 @@ describe('estimator-api', () => {
     assert.ok(typeof body.totalLeads === 'number')
     assert.ok(body.quotesByStatus)
     assert.ok(body.leadsByStatus)
-    assert.strictEqual(body.version, '2.7.0')
+    assert.strictEqual(body.version, '2.8.0')
+  })
+
+  it('GET /api/v1/stats/series returns day/week buckets', async () => {
+    await store.writeQuotes([])
+    await leadsStore.writeLeads([])
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/quotes',
+      headers: { 'content-type': 'application/json' },
+      payload: JSON.stringify({
+        projectType: 'landing',
+        addOnIds: [],
+        extraSections: '0',
+        min: 10,
+        max: 20,
+        lang: 'en',
+      }),
+    })
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/leads',
+      headers: { 'content-type': 'application/json' },
+      payload: JSON.stringify({
+        name: 'Series Ada',
+        email: 'series@example.com',
+        message: 'hi',
+      }),
+    })
+
+    const bad = await app.inject({ url: '/api/v1/stats/series?grain=month' })
+    assert.strictEqual(bad.statusCode, 400)
+
+    const day = await app.inject({
+      url: '/api/v1/stats/series?grain=day&days=7',
+    })
+    assert.strictEqual(day.statusCode, 200)
+    const dayBody = JSON.parse(day.body)
+    assert.strictEqual(dayBody.grain, 'day')
+    assert.strictEqual(dayBody.days, 7)
+    assert.strictEqual(dayBody.quotes.length, 7)
+    assert.strictEqual(dayBody.leads.length, 7)
+    assert.ok(dayBody.quotes.some((b) => b.count >= 1))
+    assert.ok(dayBody.leads.some((b) => b.count >= 1))
+    assert.strictEqual(dayBody.version, '2.8.0')
+
+    const week = await app.inject({
+      url: '/api/v1/stats/series?grain=week&days=21',
+    })
+    assert.strictEqual(week.statusCode, 200)
+    const weekBody = JSON.parse(week.body)
+    assert.strictEqual(weekBody.grain, 'week')
+    assert.ok(weekBody.quotes.length >= 1)
+    assert.ok(weekBody.quotes.every((b) => /^20\d{2}-W\d{2}$/.test(b.bucket)))
   })
 
   it('GET /api/v1/backup requires token and returns a SQLite file', async () => {
