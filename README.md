@@ -38,9 +38,11 @@ Minimal **Node.js + Fastify** service for **PixelLayer** to **save** calculator 
 
 **Storage (dual driver):**
 
-- **Default:** SQLite under `DATA_DIR` (`estimator.sqlite`, WAL). Legacy `quotes.json` / `leads.json` import once → `*.migrated`.
-- **Postgres:** set `DATABASE_URL` (e.g. `postgres://user:pass@host:5432/db`). Schema is applied on first connect / `npm run migrate`. Multi-instance safe.
+- **Default:** SQLite under `DATA_DIR` (`estimator.sqlite`, WAL) via Node’s built-in **`node:sqlite`** (`DatabaseSync`) — **no native addon**, Alpine/Docker-friendly. Requires **Node ≥ 22.13** (`engines` / `.nvmrc`). Legacy `quotes.json` / `leads.json` import once → `*.migrated`.
+- **Postgres:** set `DATABASE_URL` (e.g. `postgres://user:pass@host:5432/db`). Schema is applied on first connect / `npm run migrate`. Multi-instance safe; `/health` reports `storageDriver: postgres`.
 - **Backup:** `GET /api/v1/backup` is SQLite-only (501 on Postgres — use managed backups / `pg_dump`).
+
+**Interview talk track (storage):** Default path is intentional — `node:sqlite` keeps the portfolio demo **zero-ops** (one volume, no sidecar DB). Flip to Postgres with one env var when you need multi-instance or a managed provider; the **HTTP API stays the same**. Say: “SQLite for local/demo and single-node deploy; `DATABASE_URL` when the host already runs Postgres.”
 
 Unknown paths return **`404`** `{ "error": "Not found" }`. Non-UUID `:id` → **400** `{ "error": "Invalid id" }`.
 

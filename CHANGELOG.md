@@ -4,6 +4,7 @@
 
 - Stats series: `GET /api/v1/stats/series?grain=day|week&days=` — UTC day / ISO-week created-at buckets for quotes and leads (public; zeros filled)
 - OpenAPI + catalog entry; dual SQLite/Postgres store helpers
+- Docs: interview talk track for `node:sqlite` default vs `DATABASE_URL` Postgres (README + curl walkthrough)
 
 ## 2.7.0
 

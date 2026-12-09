@@ -112,10 +112,14 @@ Expect `totalQuotes` / `totalLeads` increased; `quotesByStatus.sent` and `leadsB
 | --------------------------------------------- | ---------------------------------------- |
 | Public `GET /quotes/:id` vs Bearer list/PATCH | Share links stay open; CRM stays gated   |
 | JSON Schema + UUID validation                 | Invalid bodies → 400; bad ids → 400      |
-| SQLite default / Postgres via `DATABASE_URL`  | Demo-local vs multi-instance ready       |
+| `node:sqlite` default (Node 22+, no native)   | Zero-ops demo; WAL file under `DATA_DIR` |
+| Postgres via `DATABASE_URL`                   | Same API; multi-instance / managed DB    |
+| `/health` → `storageDriver`                   | Prove which driver is live in one call   |
 | `GET /api/v1/backup` (Bearer, SQLite-only)    | Gated snapshot; 501 on Postgres          |
 | `npm run test:e2e` (Playwright request)       | Real HTTP: quote → lead → PATCH → backup |
 | `links.calculator` / `links.contact`          | Frontend deep-links from API response    |
+
+**30-second storage pitch:** “Default is Node’s built-in `node:sqlite` — no `better-sqlite3`, no Alpine build pain. Set `DATABASE_URL` when you want Postgres; clients and OpenAPI stay identical.”
 
 Frontend walkthrough (no API): https://pixellayer7-jpg.github.io/1/#walkthrough  
 Interview one-pager: https://github.com/pixellayer7-jpg/pixellayer7-jpg/blob/main/INTERVIEW-DEMO.md
