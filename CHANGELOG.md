@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.9.0
+
+- Notify: optional email/webhook on `lead.created`, `quote.patch`, and `lead.patch`
+- Channels: `NOTIFY_WEBHOOK_URL` (Formspree / generic JSON POST) or `RESEND_API_KEY` + `NOTIFY_TO` (Resend)
+- Failures never block CRM responses; `/health` includes `notifyConfigured`
+- OpenAPI health note + env docs
+
 ## 2.8.0
 
 - Stats series: `GET /api/v1/stats/series?grain=day|week&days=` — UTC day / ISO-week created-at buckets for quotes and leads (public; zeros filled)

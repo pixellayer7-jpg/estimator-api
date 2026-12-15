@@ -7,7 +7,7 @@ Minimal **Node.js + Fastify** service for **PixelLayer** to **save** calculator 
 
 **Live frontends:** [Landing](https://pixellayer7-jpg.github.io/1/) · [Quote calculator](https://pixellayer7-jpg.github.io/project-estimator/) · [CRM admin](https://pixellayer7-jpg.github.io/project-estimator/?admin=1) (wire with `VITE_QUOTE_API_URL` / `VITE_LEAD_API_URL` + CORS when deployed).
 
-## What it does (v2.8.0)
+## What it does (v2.9.0)
 
 | Method  | Path                    | Auth                | Description                                                                                                                                                                       |
 | ------- | ----------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -104,6 +104,12 @@ curl -s "http://localhost:3000/api/v1/export/leads?format=json&q=Ada" \
 | `API_TOKENS`              | Multi-role tokens: `admin:t1,crm:t2,readonly:t3` or JSON array     |
 | `FRONTEND_CALCULATOR_URL` | Base URL for `links.calculator` in POST quote responses            |
 | `FRONTEND_LANDING_URL`    | Base URL for `links.contact` (`?quote=<id>#contact`)               |
+| `NOTIFY_WEBHOOK_URL`      | Optional Formspree / JSON webhook for CRM change emails            |
+| `RESEND_API_KEY`          | Optional Resend API key (used when webhook unset)                  |
+| `NOTIFY_TO`               | Resend recipient (required with `RESEND_API_KEY`)                  |
+| `NOTIFY_FROM`             | Resend from address (default Resend onboarding sender)             |
+
+**Notify (optional):** On new lead (`POST /leads`) and successful quote/lead `PATCH`, the API can POST a short summary to **Formspree/webhook** or send mail via **Resend**. Unconfigured = no-op (demo-safe). Delivery errors are logged as result objects and **never** fail the CRM request. `/health.notifyConfigured` shows whether a channel is set.
 
 ## Deploy (Docker / Render / Railway)
 

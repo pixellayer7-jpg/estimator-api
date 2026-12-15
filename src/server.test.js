@@ -50,7 +50,7 @@ describe('estimator-api', () => {
     const res = await app.inject({ method: 'GET', url: '/' })
     assert.strictEqual(res.statusCode, 200)
     assert.strictEqual(res.headers['x-content-type-options'], 'nosniff')
-    assert.strictEqual(res.headers['x-api-version'], '2.8.0')
+    assert.strictEqual(res.headers['x-api-version'], '2.9.0')
     const body = JSON.parse(res.body)
     assert.strictEqual(body.service, 'estimator-api')
     assert.ok(body.links?.landing)
@@ -65,8 +65,58 @@ describe('estimator-api', () => {
     const body = JSON.parse(res.body)
     assert.strictEqual(body.ok, true)
     assert.strictEqual(body.storage, 'ready')
-    assert.strictEqual(body.version, '2.8.0')
+    assert.strictEqual(body.version, '2.9.0')
     assert.strictEqual(body.storageDriver, 'sqlite')
+    assert.strictEqual(body.notifyConfigured, false)
+  })
+
+  it('PATCH quote notifies webhook when NOTIFY_WEBHOOK_URL is set', async () => {
+    const prev = process.env.NOTIFY_WEBHOOK_URL
+    process.env.NOTIFY_WEBHOOK_URL = 'https://formspree.io/f/test-notify'
+    const calls = []
+    const originalFetch = globalThis.fetch
+    globalThis.fetch = async (url, init) => {
+      calls.push({ url: String(url), init })
+      return { ok: true, status: 200, text: async () => '{}' }
+    }
+    try {
+      const created = await app.inject({
+        method: 'POST',
+        url: '/api/v1/quotes',
+        headers: { 'content-type': 'application/json' },
+        payload: {
+          projectType: 'landing',
+          addOnIds: [],
+          extraSections: '0',
+          min: 800,
+          max: 1200,
+          lang: 'en',
+          summary: 'notify test',
+        },
+      })
+      assert.strictEqual(created.statusCode, 201)
+      const id = JSON.parse(created.body).id
+      const patch = await app.inject({
+        method: 'PATCH',
+        url: `/api/v1/quotes/${id}`,
+        headers: { 'content-type': 'application/json' },
+        payload: { status: 'sent' },
+      })
+      assert.strictEqual(patch.statusCode, 200)
+      assert.ok(
+        calls.some(
+          (c) =>
+            c.url.includes('formspree.io/f/test-notify') &&
+            c.init?.method === 'POST'
+        )
+      )
+      const health = await app.inject({ url: '/health' })
+      assert.strictEqual(JSON.parse(health.body).notifyConfigured, true)
+    } finally {
+      globalThis.fetch = originalFetch
+      if (prev === undefined) delete process.env.NOTIFY_WEBHOOK_URL
+      else process.env.NOTIFY_WEBHOOK_URL = prev
+    }
   })
 
   it('CORS preflight allows PATCH for CRM status updates', async () => {
@@ -594,7 +644,7 @@ describe('estimator-api', () => {
     assert.ok(typeof body.totalLeads === 'number')
     assert.ok(body.quotesByStatus)
     assert.ok(body.leadsByStatus)
-    assert.strictEqual(body.version, '2.8.0')
+    assert.strictEqual(body.version, '2.9.0')
   })
 
   it('GET /api/v1/stats/series returns day/week buckets', async () => {
@@ -638,7 +688,7 @@ describe('estimator-api', () => {
     assert.strictEqual(dayBody.leads.length, 7)
     assert.ok(dayBody.quotes.some((b) => b.count >= 1))
     assert.ok(dayBody.leads.some((b) => b.count >= 1))
-    assert.strictEqual(dayBody.version, '2.8.0')
+    assert.strictEqual(dayBody.version, '2.9.0')
 
     const week = await app.inject({
       url: '/api/v1/stats/series?grain=week&days=21',

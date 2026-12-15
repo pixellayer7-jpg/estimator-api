@@ -35,6 +35,7 @@ import {
   parseSeriesQuery,
   sinceIsoForDays,
 } from './statsSeries.js'
+import { notifyChange, notifyConfigured } from './notify.js'
 
 const AUDIT_ACTIONS = ['quote.patch', 'lead.patch', 'backup.download']
 
@@ -272,7 +273,7 @@ export function buildOpenApiDocument(version) {
       title: 'PixelLayer estimator-api',
       version,
       description:
-        'Quote + lead CRM for PixelLayer. Default storage is SQLite; set DATABASE_URL for PostgreSQL. Public GET by quote UUID. Bearer auth via LIST_QUOTES_TOKEN (admin) and/or API_TOKENS (admin|crm|readonly). Backup and audit log are admin-only; backup is SQLite-only.',
+        'Quote + lead CRM for PixelLayer. Default storage is SQLite; set DATABASE_URL for PostgreSQL. Public GET by quote UUID. Bearer auth via LIST_QUOTES_TOKEN (admin) and/or API_TOKENS (admin|crm|readonly). Backup and audit log are admin-only; backup is SQLite-only. Optional CRM change notify via NOTIFY_WEBHOOK_URL or Resend.',
       contact: {
         name: 'PixelLayer L.L.C',
         email: 'pixellayer7@gmail.com',
@@ -354,8 +355,12 @@ export function buildOpenApiDocument(version) {
         get: {
           tags: ['System'],
           summary: 'Health + storage check',
+          description:
+            'Includes `storageDriver` and `notifyConfigured` (true when NOTIFY_WEBHOOK_URL or Resend env is set).',
           responses: {
-            200: { description: 'ok + storage ready' },
+            200: {
+              description: 'ok + storage ready + notifyConfigured',
+            },
             503: { description: 'Storage unavailable' },
           },
         },
@@ -1116,6 +1121,7 @@ export default async function buildApp(options = {}) {
         version: pkg.version,
         storage: 'ready',
         storageDriver: getStorageDriver(),
+        notifyConfigured: notifyConfigured(),
       }
     } catch (e) {
       return reply.code(503).send({
@@ -1124,6 +1130,7 @@ export default async function buildApp(options = {}) {
         version: pkg.version,
         storage: 'unavailable',
         storageDriver: getStorageDriver(),
+        notifyConfigured: notifyConfigured(),
         error: e instanceof Error ? e.message : 'Storage check failed',
       })
     }
@@ -1256,16 +1263,24 @@ export default async function buildApp(options = {}) {
         patch.notes = normalizeNotes(request.body.notes)
       }
       const updated = await updateQuoteById(id, patch)
+      const detail = {
+        ...(patch.status !== undefined
+          ? { status: patch.status, from: row.status || 'draft' }
+          : {}),
+        ...(patch.notes !== undefined ? { notes: true } : {}),
+      }
       await recordAudit(request, {
         action: 'quote.patch',
         resourceType: 'quote',
         resourceId: id,
-        detail: {
-          ...(patch.status !== undefined
-            ? { status: patch.status, from: row.status || 'draft' }
-            : {}),
-          ...(patch.notes !== undefined ? { notes: true } : {}),
-        },
+        detail,
+      })
+      await notifyChange({
+        type: 'quote.patch',
+        resourceType: 'quote',
+        resourceId: id,
+        detail,
+        role: request.principal?.role ?? null,
       })
       return updated
     }
@@ -1341,6 +1356,17 @@ export default async function buildApp(options = {}) {
       }
 
       await appendLead(record)
+      await notifyChange({
+        type: 'lead.created',
+        resourceType: 'lead',
+        resourceId: id,
+        detail: {
+          name: record.name,
+          email: record.email,
+          source: record.source,
+        },
+        role: null,
+      })
       return reply
         .code(201)
         .send({ id, createdAt, path: `/api/v1/leads/${id}` })
@@ -1377,16 +1403,24 @@ export default async function buildApp(options = {}) {
         patch.notes = normalizeNotes(request.body.notes)
       }
       const updated = await updateLeadById(id, patch)
+      const detail = {
+        ...(patch.status !== undefined
+          ? { status: patch.status, from: row.status || 'new' }
+          : {}),
+        ...(patch.notes !== undefined ? { notes: true } : {}),
+      }
       await recordAudit(request, {
         action: 'lead.patch',
         resourceType: 'lead',
         resourceId: id,
-        detail: {
-          ...(patch.status !== undefined
-            ? { status: patch.status, from: row.status || 'new' }
-            : {}),
-          ...(patch.notes !== undefined ? { notes: true } : {}),
-        },
+        detail,
+      })
+      await notifyChange({
+        type: 'lead.patch',
+        resourceType: 'lead',
+        resourceId: id,
+        detail,
+        role: request.principal?.role ?? null,
       })
       return updated
     }

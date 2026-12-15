@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "PixelLayer estimator-api",
-    "version": "2.8.0",
-    "description": "Quote + lead CRM for PixelLayer. Default storage is SQLite; set DATABASE_URL for PostgreSQL. Public GET by quote UUID. Bearer auth via LIST_QUOTES_TOKEN (admin) and/or API_TOKENS (admin|crm|readonly). Backup and audit log are admin-only; backup is SQLite-only.",
+    "version": "2.9.0",
+    "description": "Quote + lead CRM for PixelLayer. Default storage is SQLite; set DATABASE_URL for PostgreSQL. Public GET by quote UUID. Bearer auth via LIST_QUOTES_TOKEN (admin) and/or API_TOKENS (admin|crm|readonly). Backup and audit log are admin-only; backup is SQLite-only. Optional CRM change notify via NOTIFY_WEBHOOK_URL or Resend.",
     "contact": {
       "name": "PixelLayer L.L.C",
       "email": "pixellayer7@gmail.com",
@@ -362,7 +362,7 @@
             "qualified": 0,
             "closed": 0
           },
-          "version": "2.8.0"
+          "version": "2.9.0"
         }
       }
     }
@@ -387,9 +387,10 @@
           "System"
         ],
         "summary": "Health + storage check",
+        "description": "Includes `storageDriver` and `notifyConfigured` (true when NOTIFY_WEBHOOK_URL or Resend env is set).",
         "responses": {
           "200": {
-            "description": "ok + storage ready"
+            "description": "ok + storage ready + notifyConfigured"
           },
           "503": {
             "description": "Storage unavailable"
@@ -765,7 +766,7 @@
                           "count": 0
                         }
                       ],
-                      "version": "2.8.0"
+                      "version": "2.9.0"
                     }
                   }
                 }
