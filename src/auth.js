@@ -82,6 +82,18 @@ export function authConfigured() {
 }
 
 /**
+ * Public deploys must not leave CRM list/PATCH open.
+ * @param {string} [nodeEnv]
+ */
+export function assertProductionAuth(nodeEnv = process.env.NODE_ENV) {
+  if (nodeEnv === 'production' && !authConfigured()) {
+    throw new Error(
+      'LIST_QUOTES_TOKEN or API_TOKENS is required when NODE_ENV=production'
+    )
+  }
+}
+
+/**
  * @returns {{ role: AuthRole, permissions: Record<AuthPermission, boolean> } | null}
  */
 export function authenticate(request) {

@@ -1,3 +1,4 @@
+import { assertProductionAuth } from './auth.js'
 import buildApp from './app.js'
 
 if (
@@ -5,8 +6,15 @@ if (
   !(process.env.CORS_ORIGIN || '').trim()
 ) {
   console.warn(
-    '[estimator-api] WARNING: CORS_ORIGIN is unset in production — all browser origins are allowed.'
+    '[estimator-api] CORS_ORIGIN unset in production — defaulting to https://pixellayer7-jpg.github.io'
   )
+}
+
+try {
+  assertProductionAuth()
+} catch (err) {
+  console.error(`[estimator-api] ${err instanceof Error ? err.message : err}`)
+  process.exit(1)
 }
 
 const app = await buildApp()

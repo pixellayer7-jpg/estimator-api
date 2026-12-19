@@ -1,25 +1,31 @@
 # Deploy on Render: https://render.com — New → Blueprint
+# Free web services have no persistent disk; SQLite lives under DATA_DIR and
+# resets on restart/sleep. Add a disk (or DATABASE_URL) on a paid plan for durability.
 services:
   - type: web
     name: pixellayer-estimator-api
     runtime: node
     plan: free
-    buildCommand: npm ci
+    buildCommand: npm ci --omit=dev
     startCommand: npm start
     healthCheckPath: /health
-    disk:
-      name: estimator-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
+      - key: NODE_VERSION
+        value: '22.13.0'
       - key: NODE_ENV
         value: production
+      - key: HOST
+        value: 0.0.0.0
       - key: CORS_ORIGIN
-        sync: false
+        value: https://pixellayer7-jpg.github.io
+      - key: FRONTEND_CALCULATOR_URL
+        value: https://pixellayer7-jpg.github.io/project-estimator/
+      - key: FRONTEND_LANDING_URL
+        value: https://pixellayer7-jpg.github.io/1/
       - key: LIST_QUOTES_TOKEN
-        sync: false
+        generateValue: true
       - key: DATA_DIR
-        value: /var/data
+        value: /tmp/estimator-data
       # Optional: set DATABASE_URL to a Render Postgres instance to leave SQLite
       - key: DATABASE_URL
         sync: false

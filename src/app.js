@@ -6,6 +6,7 @@ import cors from '@fastify/cors'
 import rateLimit from '@fastify/rate-limit'
 import { randomUUID } from 'node:crypto'
 import { authConfigured, authenticate, authorize } from './auth.js'
+import { corsOriginOption, parseCorsOrigins } from './corsOrigins.js'
 import { createSqliteBackup } from './db.js'
 import { getStorageDriver, usePostgres } from './driver.js'
 import {
@@ -961,13 +962,10 @@ export default async function buildApp(options = {}) {
   const runBackup = options.createSqliteBackup || createSqliteBackup
   const app = Fastify({ logger: false, bodyLimit: 262_144 })
 
-  const origins = (process.env.CORS_ORIGIN || '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
+  const origins = parseCorsOrigins(process.env.CORS_ORIGIN)
 
   await app.register(cors, {
-    origin: origins.length ? origins : true,
+    origin: corsOriginOption(origins),
     // @fastify/cors 11 defaults to GET/HEAD/POST; the CRM admin needs PATCH.
     methods: ['GET', 'HEAD', 'POST', 'PATCH'],
   })

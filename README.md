@@ -7,30 +7,30 @@ Minimal **Node.js + Fastify** service for **PixelLayer** to **save** calculator 
 
 **Live frontends:** [Landing](https://pixellayer7-jpg.github.io/1/) · [Quote calculator](https://pixellayer7-jpg.github.io/project-estimator/) · [CRM admin](https://pixellayer7-jpg.github.io/project-estimator/?admin=1) (wire with `VITE_QUOTE_API_URL` / `VITE_LEAD_API_URL` + CORS when deployed).
 
-## What it does (v2.9.0)
+## What it does (v2.11.0)
 
-| Method  | Path                    | Auth                | Description                                                                                                                                                                       |
-| ------- | ----------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`   | `/`                     | —                   | Service name, version, and endpoint map (JSON)                                                                                                                                    |
-| `GET`   | `/health`               | —                   | Liveness + storage writable check; includes `version`                                                                                                                             |
-| `GET`   | `/api/v1/openapi.json`  | —                   | OpenAPI 3.0.3 with schemas, request/response examples, Bearer security (static copy: [`docs/openapi.json`](./docs/openapi.json))                                                  |
-| `GET`   | `/api/v1/me`            | Bearer if token set | Current `{ auth, role, permissions }` (`auth=open` when no tokens configured)                                                                                                     |
-| `GET`   | `/api/v1/stats`         | —                   | `{ totalQuotes, totalLeads, quotesByStatus, leadsByStatus, version }`                                                                                                             |
-| `GET`   | `/api/v1/stats/series`  | —                   | Created-at time series (`grain=day\|week`, `days` 1–90); filled `{ bucket, count }` for quotes and leads                                                                          |
-| `GET`   | `/api/v1/backup`        | Admin Bearer        | Download SQLite snapshot (`application/vnd.sqlite3`). Needs admin token (503 if none configured). Offline: `npm run backup`                                                       |
-| `GET`   | `/api/v1/audit`         | Admin (if tokens)   | Audit log for successful PATCH + backup (`limit` / `offset` / optional `action`). Open in local/dev when no tokens are set                                                        |
-| `GET`   | `/api/v1/export/quotes` | list role           | Download all matching quotes as JSON or CSV (`format`, optional `status` / `q` / `projectType` / `from` / `to`). Attachment + `X-Export-Count`; capped at 5000 rows (10/min)      |
-| `GET`   | `/api/v1/export/leads`  | list role           | Same for leads                                                                                                                                                                    |
-| `GET`   | `/api/v1/quotes`        | Bearer if token set | List quotes (newest first); `limit` 1–100, `offset`, optional `status` / `q` / `projectType` / `from`/`to` (UTC YYYY-MM-DD). Echoes filters; items omit `summary`                  |
-| `POST`  | `/api/v1/quotes`        | —                   | Save quote snapshot (JSON Schema). Returns `{ id, createdAt, path, loadQuery, links }` with `links.calculator` / `links.contact`                                                  |
-| `GET`   | `/api/v1/quotes/:id`    | —                   | Load one saved quote (UUID). Public share link                                                                                                                                    |
-| `PATCH` | `/api/v1/quotes/:id`    | write role          | Update quote `status` and/or `notes` (max 4000)                                                                                                                                   |
-| `GET`   | `/api/v1/leads`         | Bearer if token set | List leads (newest first); `limit` / `offset` / optional `status` / `q` / `projectType` / `from`/`to`. Same page shape as quotes                                                  |
-| `POST`  | `/api/v1/leads`         | —                   | Store contact lead (`name`, `email`, `message` required; optional `subject`, `projectType`, `timeline`, `quoteRef`, `source`, `lang`). Default `status: new`                      |
-| `GET`   | `/api/v1/leads/:id`     | Bearer if token set | Load one lead by UUID                                                                                                                                                             |
-| `PATCH` | `/api/v1/leads/:id`     | write role          | Update lead `status` and/or `notes` (max 4000)                                                                                                                                    |
+| Method  | Path                    | Auth                | Description                                                                                                                                                                  |
+| ------- | ----------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`   | `/`                     | —                   | Service name, version, and endpoint map (JSON)                                                                                                                               |
+| `GET`   | `/health`               | —                   | Liveness + storage writable check; includes `version`                                                                                                                        |
+| `GET`   | `/api/v1/openapi.json`  | —                   | OpenAPI 3.0.3 with schemas, request/response examples, Bearer security (static copy: [`docs/openapi.json`](./docs/openapi.json))                                             |
+| `GET`   | `/api/v1/me`            | Bearer if token set | Current `{ auth, role, permissions }` (`auth=open` when no tokens configured)                                                                                                |
+| `GET`   | `/api/v1/stats`         | —                   | `{ totalQuotes, totalLeads, quotesByStatus, leadsByStatus, version }`                                                                                                        |
+| `GET`   | `/api/v1/stats/series`  | —                   | Created-at time series (`grain=day\|week`, `days` 1–90); filled `{ bucket, count }` for quotes and leads                                                                     |
+| `GET`   | `/api/v1/backup`        | Admin Bearer        | Download SQLite snapshot (`application/vnd.sqlite3`). Needs admin token (503 if none configured). Offline: `npm run backup`                                                  |
+| `GET`   | `/api/v1/audit`         | Admin (if tokens)   | Audit log for successful PATCH + backup (`limit` / `offset` / optional `action`). Open in local/dev when no tokens are set                                                   |
+| `GET`   | `/api/v1/export/quotes` | list role           | Download all matching quotes as JSON or CSV (`format`, optional `status` / `q` / `projectType` / `from` / `to`). Attachment + `X-Export-Count`; capped at 5000 rows (10/min) |
+| `GET`   | `/api/v1/export/leads`  | list role           | Same for leads                                                                                                                                                               |
+| `GET`   | `/api/v1/quotes`        | Bearer if token set | List quotes (newest first); `limit` 1–100, `offset`, optional `status` / `q` / `projectType` / `from`/`to` (UTC YYYY-MM-DD). Echoes filters; items omit `summary`            |
+| `POST`  | `/api/v1/quotes`        | —                   | Save quote snapshot (JSON Schema). Returns `{ id, createdAt, path, loadQuery, links }` with `links.calculator` / `links.contact`                                             |
+| `GET`   | `/api/v1/quotes/:id`    | —                   | Load one saved quote (UUID). Public share link                                                                                                                               |
+| `PATCH` | `/api/v1/quotes/:id`    | write role          | Update quote `status` and/or `notes` (max 4000)                                                                                                                              |
+| `GET`   | `/api/v1/leads`         | Bearer if token set | List leads (newest first); `limit` / `offset` / optional `status` / `q` / `projectType` / `from`/`to`. Same page shape as quotes                                             |
+| `POST`  | `/api/v1/leads`         | —                   | Store contact lead (`name`, `email`, `message` required; optional `subject`, `projectType`, `timeline`, `quoteRef`, `source`, `lang`). Default `status: new`                 |
+| `GET`   | `/api/v1/leads/:id`     | Bearer if token set | Load one lead by UUID                                                                                                                                                        |
+| `PATCH` | `/api/v1/leads/:id`     | write role          | Update lead `status` and/or `notes` (max 4000)                                                                                                                               |
 
-**Auth note:** Configure **`LIST_QUOTES_TOKEN`** (admin) and/or **`API_TOKENS`** (`admin:…,crm:…,readonly:…` or JSON). Roles: **admin** list+write+backup+audit · **crm** list+write · **readonly** list. Missing/wrong token → **401**; authenticated but insufficient role → **403**. Single-quote `GET /api/v1/quotes/:id` stays public. Leave tokens empty for local/dev open mode.
+**Auth note:** Configure **`LIST_QUOTES_TOKEN`** (admin) and/or **`API_TOKENS`** (`admin:…,crm:…,readonly:…` or JSON). Roles: **admin** list+write+backup+audit · **crm** list+write · **readonly** list. Missing/wrong token → **401**; authenticated but insufficient role → **403**. Single-quote `GET /api/v1/quotes/:id` stays public. Leave tokens empty for local/dev open mode. **`NODE_ENV=production` requires at least one token** or the process exits.
 
 **Validation highlights (quotes):** invalid body → **400**; `lang` must be **`en`** or **`zh`** if sent; `min` ≤ `max` (finite); **`quoteRef`** must be a UUID when provided; **`extraSections`** stored as a **string** (0–20); body max **256 KiB** → **413**. New quotes default to `status: draft`.
 
@@ -92,22 +92,22 @@ curl -s "http://localhost:3000/api/v1/export/leads?format=json&q=Ada" \
 
 ## Environment
 
-| Variable                  | Meaning                                                            |
-| ------------------------- | ------------------------------------------------------------------ |
-| `PORT`                    | Listen port (default `3000`)                                       |
-| `HOST`                    | Bind address (default `0.0.0.0`)                                   |
-| `CORS_ORIGIN`             | Comma-separated allowed origins; empty = allow all (**dev only**)  |
-| `DATA_DIR`                | Override directory for `estimator.sqlite` (and legacy JSON import) |
-| `DATABASE_URL`            | When set, use PostgreSQL instead of SQLite                         |
-| `PG_POOL_MAX`             | Optional Postgres pool size (default `10`)                         |
-| `LIST_QUOTES_TOKEN`       | Legacy admin bearer (list / write / backup)                        |
-| `API_TOKENS`              | Multi-role tokens: `admin:t1,crm:t2,readonly:t3` or JSON array     |
-| `FRONTEND_CALCULATOR_URL` | Base URL for `links.calculator` in POST quote responses            |
-| `FRONTEND_LANDING_URL`    | Base URL for `links.contact` (`?quote=<id>#contact`)               |
-| `NOTIFY_WEBHOOK_URL`      | Optional Formspree / JSON webhook for CRM change emails            |
-| `RESEND_API_KEY`          | Optional Resend API key (used when webhook unset)                  |
-| `NOTIFY_TO`               | Resend recipient (required with `RESEND_API_KEY`)                  |
-| `NOTIFY_FROM`             | Resend from address (default Resend onboarding sender)             |
+| Variable                  | Meaning                                                                                                                             |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                    | Listen port (default `3000`)                                                                                                        |
+| `HOST`                    | Bind address (default `0.0.0.0`)                                                                                                    |
+| `CORS_ORIGIN`             | Comma-separated allowed origins (no path). Empty = allow all in **dev**; production defaults to `https://pixellayer7-jpg.github.io` |
+| `DATA_DIR`                | Override directory for `estimator.sqlite` (and legacy JSON import)                                                                  |
+| `DATABASE_URL`            | When set, use PostgreSQL instead of SQLite                                                                                          |
+| `PG_POOL_MAX`             | Optional Postgres pool size (default `10`)                                                                                          |
+| `LIST_QUOTES_TOKEN`       | Legacy admin bearer (list / write / backup)                                                                                         |
+| `API_TOKENS`              | Multi-role tokens: `admin:t1,crm:t2,readonly:t3` or JSON array                                                                      |
+| `FRONTEND_CALCULATOR_URL` | Base URL for `links.calculator` in POST quote responses                                                                             |
+| `FRONTEND_LANDING_URL`    | Base URL for `links.contact` (`?quote=<id>#contact`)                                                                                |
+| `NOTIFY_WEBHOOK_URL`      | Optional Formspree / JSON webhook for CRM change emails                                                                             |
+| `RESEND_API_KEY`          | Optional Resend API key (used when webhook unset)                                                                                   |
+| `NOTIFY_TO`               | Resend recipient (required with `RESEND_API_KEY`)                                                                                   |
+| `NOTIFY_FROM`             | Resend from address (default Resend onboarding sender)                                                                              |
 
 **Notify (optional):** On new lead (`POST /leads`) and successful quote/lead `PATCH`, the API can POST a short summary to **Formspree/webhook** or send mail via **Resend**. Unconfigured = no-op (demo-safe). Delivery errors are logged as result objects and **never** fail the CRM request. `/health.notifyConfigured` shows whether a channel is set.
 
@@ -118,7 +118,7 @@ curl -s "http://localhost:3000/api/v1/export/leads?format=json&q=Ada" \
 ```bash
 docker build -t pixelayer-estimator-api .
 docker run -p 3000:3000 \
-  -e CORS_ORIGIN=https://pixellayer7-jpg.github.io/project-estimator,https://pixellayer7-jpg.github.io/1 \
+  -e CORS_ORIGIN=https://pixellayer7-jpg.github.io \
   -e LIST_QUOTES_TOKEN=change-me \
   -e DATA_DIR=/var/data \
   -v estimator-data:/var/data \
@@ -136,18 +136,19 @@ docker compose --profile postgres up --build
 
 ### Render (one-click blueprint)
 
-Repo includes **`render.yaml`**. On [Render](https://render.com): **New → Blueprint** → connect this repo. Set **`CORS_ORIGIN`** to your calculator + landing Pages URLs and optional **`LIST_QUOTES_TOKEN`**.
+Repo includes **`render.yaml`**. On [Render](https://render.com): **New → Blueprint** → connect this repo. The blueprint sets `NODE_ENV=production`, CORS to the GitHub Pages origin, frontend URLs, a generated **`LIST_QUOTES_TOKEN`**, and `DATA_DIR=/tmp/estimator-data`. Free Render services have **no persistent disk** — SQLite resets on restart/sleep. Add a disk or **`DATABASE_URL`** on a paid plan for durability.
 
 ### Wire the frontends
 
 After deploy:
 
-1. GitHub secret **`VITE_QUOTE_API_URL`** on **project-estimator** (API HTTPS origin, no trailing slash) → re-run Pages deploy → **Save online copy** + `?load=<uuid>`.
-2. Optional **`VITE_LEAD_API_URL`** on **project-estimator** and **`1`** for contact → `POST /api/v1/leads`.
+1. After the API has a public HTTPS origin, set GitHub Actions **variable or secret** **`VITE_QUOTE_API_URL`** on **project-estimator** (no trailing slash) → re-run Pages deploy → **Save online copy** + `?load=<uuid>`.
+2. Set **`VITE_LEAD_API_URL`** the same way on **project-estimator** and **`1`** (Pages falls back to `VITE_QUOTE_API_URL`) for contact → `POST /api/v1/leads`.
+3. Until those URLs are set, Pages builds stay zero-secret. CRM `?admin=1` stays on demo data when the API URL is wired but no token is saved (`?live=1` forces live mode).
 
 ## Deploy without your own domain
 
-Use **Railway**, **Render**, **Fly.io**, etc.: HTTPS subdomain. Set `CORS_ORIGIN` to your Pages origins. For production, set `LIST_QUOTES_TOKEN` so quote/lead lists and status patches are not public; individual quote share links remain public by UUID.
+Use **Railway**, **Render**, **Fly.io**, etc.: HTTPS subdomain. Set `CORS_ORIGIN` to the Pages origin (`https://pixellayer7-jpg.github.io`, no path). Production requires `LIST_QUOTES_TOKEN` or `API_TOKENS` so quote/lead lists and status patches are not public; individual quote share links remain public by UUID.
 
 ## Tests
 

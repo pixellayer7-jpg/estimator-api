@@ -1,6 +1,7 @@
 import { describe, it, afterEach } from 'node:test'
 import assert from 'node:assert'
 import {
+  assertProductionAuth,
   authConfigured,
   authenticate,
   authorize,
@@ -109,5 +110,19 @@ describe('auth', () => {
     const reply4 = mockReply()
     assert.strictEqual(authorize({ headers: {} }, reply4, 'list'), false)
     assert.strictEqual(reply4.codeVal, 401)
+  })
+
+  it('requires tokens when NODE_ENV is production', () => {
+    assert.doesNotThrow(() => assertProductionAuth('development'))
+    assert.doesNotThrow(() => assertProductionAuth())
+    assert.throws(
+      () => assertProductionAuth('production'),
+      /required when NODE_ENV=production/
+    )
+    process.env.LIST_QUOTES_TOKEN = 'prod-secret'
+    assert.doesNotThrow(() => assertProductionAuth('production'))
+    delete process.env.LIST_QUOTES_TOKEN
+    process.env.API_TOKENS = 'admin:prod-secret'
+    assert.doesNotThrow(() => assertProductionAuth('production'))
   })
 })

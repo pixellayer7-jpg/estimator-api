@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.11.0
+
+- Production: `NODE_ENV=production` requires `LIST_QUOTES_TOKEN` or `API_TOKENS`; process exits if neither is set
+- CORS: unset `CORS_ORIGIN` in production defaults to `https://pixellayer7-jpg.github.io` (Pages origin, no path)
+- Render blueprint: generated admin token, Pages URLs, ephemeral `/tmp/estimator-data` on the free plan (no persistent disk)
+- Toolchain: Fastify 5.12.10, `@fastify/cors` 11.4.3, and related npm minor/patch updates
+
 ## 2.10.0
 
 - Lists + export: optional `projectType` and inclusive UTC `from`/`to` (YYYY-MM-DD on `createdAt`) for quotes and leads
