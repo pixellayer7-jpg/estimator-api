@@ -50,7 +50,7 @@ describe('estimator-api', () => {
     const res = await app.inject({ method: 'GET', url: '/' })
     assert.strictEqual(res.statusCode, 200)
     assert.strictEqual(res.headers['x-content-type-options'], 'nosniff')
-    assert.strictEqual(res.headers['x-api-version'], '2.9.0')
+    assert.strictEqual(res.headers['x-api-version'], '2.10.0')
     const body = JSON.parse(res.body)
     assert.strictEqual(body.service, 'estimator-api')
     assert.ok(body.links?.landing)
@@ -65,7 +65,7 @@ describe('estimator-api', () => {
     const body = JSON.parse(res.body)
     assert.strictEqual(body.ok, true)
     assert.strictEqual(body.storage, 'ready')
-    assert.strictEqual(body.version, '2.9.0')
+    assert.strictEqual(body.version, '2.10.0')
     assert.strictEqual(body.storageDriver, 'sqlite')
     assert.strictEqual(body.notifyConfigured, false)
   })
@@ -420,6 +420,113 @@ describe('estimator-api', () => {
     assert.ok(leadBody.items.every((l) => l.status === 'qualified'))
   })
 
+  it('GET quotes/leads filter by projectType and date range', async () => {
+    await store.writeQuotes([])
+    await leadsStore.writeLeads([])
+
+    const landing = await app.inject({
+      method: 'POST',
+      url: '/api/v1/quotes',
+      headers: { 'content-type': 'application/json' },
+      payload: JSON.stringify({
+        projectType: 'landing',
+        addOnIds: [],
+        extraSections: '0',
+        min: 1,
+        max: 2,
+        lang: 'en',
+      }),
+    })
+    const website = await app.inject({
+      method: 'POST',
+      url: '/api/v1/quotes',
+      headers: { 'content-type': 'application/json' },
+      payload: JSON.stringify({
+        projectType: 'website',
+        addOnIds: [],
+        extraSections: '0',
+        min: 3,
+        max: 4,
+        lang: 'en',
+      }),
+    })
+    assert.strictEqual(landing.statusCode, 201)
+    assert.strictEqual(website.statusCode, 201)
+    const landingId = JSON.parse(landing.body).id
+    const websiteId = JSON.parse(website.body).id
+
+    const byType = await app.inject({
+      url: '/api/v1/quotes?projectType=landing&limit=20',
+    })
+    assert.strictEqual(byType.statusCode, 200)
+    const typeBody = JSON.parse(byType.body)
+    assert.strictEqual(typeBody.projectType, 'landing')
+    assert.ok(typeBody.total >= 1)
+    assert.ok(typeBody.items.every((q) => q.projectType === 'landing'))
+    assert.ok(typeBody.items.some((q) => q.id === landingId))
+    assert.ok(!typeBody.items.some((q) => q.id === websiteId))
+
+    const badType = await app.inject({
+      url: '/api/v1/quotes?projectType=nope',
+    })
+    assert.strictEqual(badType.statusCode, 400)
+    assert.strictEqual(JSON.parse(badType.body).error, 'Invalid projectType')
+
+    const badFrom = await app.inject({ url: '/api/v1/quotes?from=02-01-2026' })
+    assert.strictEqual(badFrom.statusCode, 400)
+    assert.strictEqual(JSON.parse(badFrom.body).error, 'Invalid from')
+
+    const badCalendar = await app.inject({
+      url: '/api/v1/quotes?from=2026-13-40',
+    })
+    assert.strictEqual(badCalendar.statusCode, 400)
+    assert.strictEqual(JSON.parse(badCalendar.body).error, 'Invalid from')
+
+    const badRange = await app.inject({
+      url: '/api/v1/quotes?from=2026-02-10&to=2026-02-01',
+    })
+    assert.strictEqual(badRange.statusCode, 400)
+    assert.strictEqual(JSON.parse(badRange.body).error, 'Invalid date range')
+
+    const today = new Date().toISOString().slice(0, 10)
+    const ranged = await app.inject({
+      url: `/api/v1/quotes?from=${today}&to=${today}&limit=50`,
+    })
+    assert.strictEqual(ranged.statusCode, 200)
+    const rangeBody = JSON.parse(ranged.body)
+    assert.strictEqual(rangeBody.from, today)
+    assert.strictEqual(rangeBody.to, today)
+    assert.ok(rangeBody.total >= 2)
+
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/leads',
+      headers: { 'content-type': 'application/json' },
+      payload: JSON.stringify({
+        name: 'Type Filter',
+        email: 'type-filter@example.com',
+        message: 'hi',
+        projectType: 'dashboard',
+      }),
+    })
+    const leads = await app.inject({
+      url: '/api/v1/leads?projectType=dashboard&limit=20',
+    })
+    assert.strictEqual(leads.statusCode, 200)
+    const leadBody = JSON.parse(leads.body)
+    assert.strictEqual(leadBody.projectType, 'dashboard')
+    assert.ok(leadBody.total >= 1)
+    assert.ok(leadBody.items.every((l) => l.projectType === 'dashboard'))
+
+    const exportFiltered = await app.inject({
+      url: `/api/v1/export/quotes?format=json&projectType=website&from=${today}&to=${today}`,
+    })
+    assert.strictEqual(exportFiltered.statusCode, 200)
+    const exported = JSON.parse(exportFiltered.body)
+    assert.ok(Array.isArray(exported))
+    assert.ok(exported.every((q) => q.projectType === 'website'))
+  })
+
   it('GET /api/v1/quotes requires bearer token when LIST_QUOTES_TOKEN is set', async () => {
     const prev = process.env.LIST_QUOTES_TOKEN
     process.env.LIST_QUOTES_TOKEN = 'list-secret'
@@ -644,7 +751,7 @@ describe('estimator-api', () => {
     assert.ok(typeof body.totalLeads === 'number')
     assert.ok(body.quotesByStatus)
     assert.ok(body.leadsByStatus)
-    assert.strictEqual(body.version, '2.9.0')
+    assert.strictEqual(body.version, '2.10.0')
   })
 
   it('GET /api/v1/stats/series returns day/week buckets', async () => {
@@ -688,7 +795,7 @@ describe('estimator-api', () => {
     assert.strictEqual(dayBody.leads.length, 7)
     assert.ok(dayBody.quotes.some((b) => b.count >= 1))
     assert.ok(dayBody.leads.some((b) => b.count >= 1))
-    assert.strictEqual(dayBody.version, '2.9.0')
+    assert.strictEqual(dayBody.version, '2.10.0')
 
     const week = await app.inject({
       url: '/api/v1/stats/series?grain=week&days=21',

@@ -125,7 +125,14 @@ export async function appendLead(record) {
 
 /**
  * @param {number} [limit]
- * @param {{ offset?: number, status?: string|null }} [options]
+ * @param {{
+ *   offset?: number,
+ *   status?: string|null,
+ *   q?: string|null,
+ *   projectType?: string|null,
+ *   from?: string|null,
+ *   to?: string|null,
+ * }} [options]
  * @returns {Promise<{ items: object[], total: number, limit: number, offset: number }>}
  */
 function escapeLike(s) {
@@ -133,6 +140,15 @@ function escapeLike(s) {
     .replace(/\\/g, '\\\\')
     .replace(/%/g, '\\%')
     .replace(/_/g, '\\_')
+}
+
+function utcDayStart(isoDate) {
+  return `${isoDate}T00:00:00.000Z`
+}
+
+function utcDayEndExclusive(isoDate) {
+  const t = Date.parse(`${isoDate}T00:00:00.000Z`)
+  return new Date(t + 86_400_000).toISOString()
 }
 
 export async function listLeadsRecent(limit = 20, options = {}) {
@@ -143,6 +159,13 @@ export async function listLeadsRecent(limit = 20, options = {}) {
     typeof options.status === 'string' && options.status ? options.status : null
   const q =
     typeof options.q === 'string' && options.q.trim() ? options.q.trim() : null
+  const projectType =
+    typeof options.projectType === 'string' && options.projectType
+      ? options.projectType
+      : null
+  const from =
+    typeof options.from === 'string' && options.from ? options.from : null
+  const to = typeof options.to === 'string' && options.to ? options.to : null
 
   const where = []
   const params = []
@@ -156,6 +179,18 @@ export async function listLeadsRecent(limit = 20, options = {}) {
       `(lower(name) LIKE ? ESCAPE '\\' OR lower(email) LIKE ? ESCAPE '\\' OR lower(ifnull(quote_ref, '')) LIKE ? ESCAPE '\\')`
     )
     params.push(pat, pat, pat)
+  }
+  if (projectType) {
+    where.push('project_type = ?')
+    params.push(projectType)
+  }
+  if (from) {
+    where.push('created_at >= ?')
+    params.push(utcDayStart(from))
+  }
+  if (to) {
+    where.push('created_at < ?')
+    params.push(utcDayEndExclusive(to))
   }
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : ''
 

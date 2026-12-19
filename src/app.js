@@ -150,14 +150,38 @@ function buildQuoteShareLinks(id) {
   }
 }
 
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+
 /**
- * @returns {{ limit: number, offset: number, status: string|null, q: string|null } | { error: string }}
+ * @param {unknown} raw
+ * @returns {string | null}
+ */
+function parseIsoDateParam(raw) {
+  const s = String(raw).trim()
+  if (!ISO_DATE_RE.test(s)) return null
+  if (!Number.isFinite(Date.parse(`${s}T00:00:00.000Z`))) return null
+  return s
+}
+
+/**
+ * @returns {{
+ *   limit: number,
+ *   offset: number,
+ *   status: string|null,
+ *   q: string|null,
+ *   projectType: string|null,
+ *   from: string|null,
+ *   to: string|null,
+ * } | { error: string }}
  */
 function parseListQuery(query, allowedStatuses) {
   let limit = 20
   let offset = 0
   let status = null
   let q = null
+  let projectType = null
+  let from = null
+  let to = null
   const rawLimit = query?.limit
   if (rawLimit !== undefined && rawLimit !== '') {
     const p = Number.parseInt(String(rawLimit), 10)
@@ -180,11 +204,37 @@ function parseListQuery(query, allowedStatuses) {
   if (rawQ !== undefined && rawQ !== null && String(rawQ).trim() !== '') {
     q = String(rawQ).trim().slice(0, 100)
   }
-  return { limit, offset, status, q }
+  const rawProjectType = query?.projectType
+  if (rawProjectType !== undefined && rawProjectType !== '') {
+    const s = String(rawProjectType)
+    if (!PROJECT_TYPES.includes(s)) {
+      return { error: 'Invalid projectType' }
+    }
+    projectType = s
+  }
+  if (query?.from !== undefined && query?.from !== '') {
+    from = parseIsoDateParam(query.from)
+    if (!from) return { error: 'Invalid from' }
+  }
+  if (query?.to !== undefined && query?.to !== '') {
+    to = parseIsoDateParam(query.to)
+    if (!to) return { error: 'Invalid to' }
+  }
+  if (from && to && from > to) {
+    return { error: 'Invalid date range' }
+  }
+  return { limit, offset, status, q, projectType, from, to }
 }
 
 /**
- * @returns {{ format: 'json'|'csv', status: string|null, q: string|null } | { error: string }}
+ * @returns {{
+ *   format: 'json'|'csv',
+ *   status: string|null,
+ *   q: string|null,
+ *   projectType: string|null,
+ *   from: string|null,
+ *   to: string|null,
+ * } | { error: string }}
  */
 function parseExportQuery(query, allowedStatuses) {
   let format = 'json'
@@ -197,12 +247,56 @@ function parseExportQuery(query, allowedStatuses) {
     format = f
   }
   const parsed = parseListQuery(
-    { status: query?.status, q: query?.q },
+    {
+      status: query?.status,
+      q: query?.q,
+      projectType: query?.projectType,
+      from: query?.from,
+      to: query?.to,
+    },
     allowedStatuses
   )
   if (parsed.error) return parsed
-  return { format, status: parsed.status, q: parsed.q }
+  return {
+    format,
+    status: parsed.status,
+    q: parsed.q,
+    projectType: parsed.projectType,
+    from: parsed.from,
+    to: parsed.to,
+  }
 }
+
+function listFilterEcho(parsed) {
+  return {
+    status: parsed.status,
+    q: parsed.q,
+    projectType: parsed.projectType,
+    from: parsed.from,
+    to: parsed.to,
+  }
+}
+
+const LIST_FILTER_PARAMS = [
+  {
+    name: 'projectType',
+    in: 'query',
+    schema: { type: 'string', enum: PROJECT_TYPES },
+    description: 'Filter by project type (landing | website | dashboard)',
+  },
+  {
+    name: 'from',
+    in: 'query',
+    schema: { type: 'string', format: 'date' },
+    description: 'Inclusive createdAt start (UTC calendar day, YYYY-MM-DD)',
+  },
+  {
+    name: 'to',
+    in: 'query',
+    schema: { type: 'string', format: 'date' },
+    description: 'Inclusive createdAt end (UTC calendar day, YYYY-MM-DD)',
+  },
+]
 
 function stampFilename(resource, format) {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)
@@ -484,7 +578,7 @@ export function buildOpenApiDocument(version) {
           tags: ['Export'],
           summary: 'Download quotes as JSON or CSV',
           description:
-            'Requires list permission. Optional `status` / `q` filters. Caps at 5000 rows. Attachment download.',
+            'Requires list permission. Optional `status` / `q` / `projectType` / `from` / `to` filters. Caps at 5000 rows. Attachment download.',
           security: bearer,
           parameters: [
             {
@@ -506,12 +600,15 @@ export function buildOpenApiDocument(version) {
               in: 'query',
               schema: { type: 'string', maxLength: 100 },
             },
+            ...LIST_FILTER_PARAMS,
           ],
           responses: {
             200: {
               description: 'File download (application/json or text/csv)',
             },
-            400: { description: 'Invalid format or status' },
+            400: {
+              description: 'Invalid format, status, projectType, or date range',
+            },
             401: { description: 'Unauthorized when tokens configured' },
           },
         },
@@ -521,7 +618,7 @@ export function buildOpenApiDocument(version) {
           tags: ['Export'],
           summary: 'Download leads as JSON or CSV',
           description:
-            'Requires list permission. Optional `status` / `q` filters. Caps at 5000 rows. Attachment download.',
+            'Requires list permission. Optional `status` / `q` / `projectType` / `from` / `to` filters. Caps at 5000 rows. Attachment download.',
           security: bearer,
           parameters: [
             {
@@ -543,12 +640,15 @@ export function buildOpenApiDocument(version) {
               in: 'query',
               schema: { type: 'string', maxLength: 100 },
             },
+            ...LIST_FILTER_PARAMS,
           ],
           responses: {
             200: {
               description: 'File download (application/json or text/csv)',
             },
-            400: { description: 'Invalid format or status' },
+            400: {
+              description: 'Invalid format, status, projectType, or date range',
+            },
             401: { description: 'Unauthorized when tokens configured' },
           },
         },
@@ -610,7 +710,7 @@ export function buildOpenApiDocument(version) {
           tags: ['Quotes'],
           summary: 'List recent quotes (optional Bearer)',
           description:
-            'Newest first. Supports `limit`, `offset`, optional `status`, and `q` (matches quoteRef or id).',
+            'Newest first. Supports `limit`, `offset`, optional `status`, `q` (quoteRef or id), `projectType`, and `from`/`to` (UTC YYYY-MM-DD on createdAt).',
           security: bearer,
           parameters: [
             {
@@ -640,13 +740,16 @@ export function buildOpenApiDocument(version) {
               schema: { type: 'string', maxLength: 100 },
               description: 'Case-insensitive search on quoteRef or id',
             },
+            ...LIST_FILTER_PARAMS,
           ],
           responses: {
             200: {
               description:
-                '{ count, total, limit, offset, status, q, items } — items omit summary',
+                '{ count, total, limit, offset, status, q, projectType, from, to, items } — items omit summary',
             },
-            400: { description: 'Invalid status' },
+            400: {
+              description: 'Invalid status, projectType, or date range',
+            },
             401: {
               description: 'Unauthorized when LIST_QUOTES_TOKEN is set',
               content: {
@@ -749,7 +852,7 @@ export function buildOpenApiDocument(version) {
           tags: ['Leads'],
           summary: 'List recent leads (optional Bearer)',
           description:
-            'Newest first. Supports `limit`, `offset`, optional `status`, and `q` (name, email, or quoteRef).',
+            'Newest first. Supports `limit`, `offset`, optional `status`, `q` (name, email, or quoteRef), `projectType`, and `from`/`to` (UTC YYYY-MM-DD on createdAt).',
           security: bearer,
           parameters: [
             {
@@ -780,12 +883,16 @@ export function buildOpenApiDocument(version) {
               description:
                 'Case-insensitive search on name, email, or quoteRef',
             },
+            ...LIST_FILTER_PARAMS,
           ],
           responses: {
             200: {
-              description: '{ count, total, limit, offset, status, q, items }',
+              description:
+                '{ count, total, limit, offset, status, q, projectType, from, to, items }',
             },
-            400: { description: 'Invalid status' },
+            400: {
+              description: 'Invalid status, projectType, or date range',
+            },
             401: { description: 'Unauthorized when token set' },
           },
         },
@@ -897,12 +1004,14 @@ export default async function buildApp(options = {}) {
     },
     endpoints: {
       health: '/health',
-      listQuotes: 'GET /api/v1/quotes?limit=20&offset=0&status=&q=',
+      listQuotes:
+        'GET /api/v1/quotes?limit=20&offset=0&status=&q=&projectType=&from=&to=',
       createQuote: 'POST /api/v1/quotes',
       getQuote: 'GET /api/v1/quotes/:id',
       patchQuote: 'PATCH /api/v1/quotes/:id',
       createLead: 'POST /api/v1/leads',
-      listLeads: 'GET /api/v1/leads?limit=20&offset=0&status=&q=',
+      listLeads:
+        'GET /api/v1/leads?limit=20&offset=0&status=&q=&projectType=&from=&to=',
       getLead: 'GET /api/v1/leads/:id',
       patchLead: 'PATCH /api/v1/leads/:id',
       openapi: 'GET /api/v1/openapi.json',
@@ -911,8 +1020,10 @@ export default async function buildApp(options = {}) {
       me: 'GET /api/v1/me',
       backup: 'GET /api/v1/backup',
       audit: 'GET /api/v1/audit?limit=20&offset=0&action=',
-      exportQuotes: 'GET /api/v1/export/quotes?format=json|csv&status=&q=',
-      exportLeads: 'GET /api/v1/export/leads?format=json|csv&status=&q=',
+      exportQuotes:
+        'GET /api/v1/export/quotes?format=json|csv&status=&q=&projectType=&from=&to=',
+      exportLeads:
+        'GET /api/v1/export/leads?format=json|csv&status=&q=&projectType=&from=&to=',
     },
   }))
 
@@ -1010,6 +1121,9 @@ export default async function buildApp(options = {}) {
       const rows = await collectExportRows(listQuotesRecent, {
         status: parsed.status,
         q: parsed.q,
+        projectType: parsed.projectType,
+        from: parsed.from,
+        to: parsed.to,
       })
       return sendExport(reply, 'quotes', rows, parsed.format)
     }
@@ -1029,6 +1143,9 @@ export default async function buildApp(options = {}) {
       const rows = await collectExportRows(listLeadsRecent, {
         status: parsed.status,
         q: parsed.q,
+        projectType: parsed.projectType,
+        from: parsed.from,
+        to: parsed.to,
       })
       return sendExport(reply, 'leads', rows, parsed.format)
     }
@@ -1146,14 +1263,16 @@ export default async function buildApp(options = {}) {
       offset: parsed.offset,
       status: parsed.status,
       q: parsed.q,
+      projectType: parsed.projectType,
+      from: parsed.from,
+      to: parsed.to,
     })
     return {
       count: page.items.length,
       total: page.total,
       limit: page.limit,
       offset: page.offset,
-      status: parsed.status,
-      q: parsed.q,
+      ...listFilterEcho(parsed),
       items: page.items,
     }
   })
@@ -1296,14 +1415,16 @@ export default async function buildApp(options = {}) {
       offset: parsed.offset,
       status: parsed.status,
       q: parsed.q,
+      projectType: parsed.projectType,
+      from: parsed.from,
+      to: parsed.to,
     })
     return {
       count: page.items.length,
       total: page.total,
       limit: page.limit,
       offset: page.offset,
-      status: parsed.status,
-      q: parsed.q,
+      ...listFilterEcho(parsed),
       items: page.items,
     }
   })

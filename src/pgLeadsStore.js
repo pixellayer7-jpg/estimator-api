@@ -116,6 +116,15 @@ function escapeLike(s) {
     .replace(/_/g, '\\_')
 }
 
+function utcDayStart(isoDate) {
+  return `${isoDate}T00:00:00.000Z`
+}
+
+function utcDayEndExclusive(isoDate) {
+  const t = Date.parse(`${isoDate}T00:00:00.000Z`)
+  return new Date(t + 86_400_000).toISOString()
+}
+
 export async function listLeadsRecent(limit = 20, options = {}) {
   const n = Math.min(100, Math.max(1, Math.floor(limit) || 20))
   const offset = Math.max(0, Math.floor(Number(options.offset)) || 0)
@@ -123,6 +132,13 @@ export async function listLeadsRecent(limit = 20, options = {}) {
     typeof options.status === 'string' && options.status ? options.status : null
   const q =
     typeof options.q === 'string' && options.q.trim() ? options.q.trim() : null
+  const projectType =
+    typeof options.projectType === 'string' && options.projectType
+      ? options.projectType
+      : null
+  const from =
+    typeof options.from === 'string' && options.from ? options.from : null
+  const to = typeof options.to === 'string' && options.to ? options.to : null
 
   const where = []
   const params = []
@@ -141,6 +157,18 @@ export async function listLeadsRecent(limit = 20, options = {}) {
     where.push(
       `(lower(name) LIKE ${p1} ESCAPE '\\' OR lower(email) LIKE ${p2} ESCAPE '\\' OR lower(coalesce(quote_ref, '')) LIKE ${p3} ESCAPE '\\')`
     )
+  }
+  if (projectType) {
+    params.push(projectType)
+    where.push(`project_type = $${params.length}`)
+  }
+  if (from) {
+    params.push(utcDayStart(from))
+    where.push(`created_at >= $${params.length}`)
+  }
+  if (to) {
+    params.push(utcDayEndExclusive(to))
+    where.push(`created_at < $${params.length}`)
   }
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : ''
 

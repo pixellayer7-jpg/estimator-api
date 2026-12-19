@@ -26,7 +26,13 @@ export const EXPORT_MAX = 5000
 /**
  * Page through a listRecent(limit, options) style store until done or EXPORT_MAX.
  * @param {(limit: number, options: object) => Promise<{ items: object[], total: number }>} listFn
- * @param {{ status?: string|null, q?: string|null }} filters
+ * @param {{
+ *   status?: string|null,
+ *   q?: string|null,
+ *   projectType?: string|null,
+ *   from?: string|null,
+ *   to?: string|null,
+ * }} filters
  */
 export async function collectExportRows(listFn, filters = {}) {
   const items = []
@@ -37,6 +43,9 @@ export async function collectExportRows(listFn, filters = {}) {
       offset,
       status: filters.status ?? null,
       q: filters.q ?? null,
+      projectType: filters.projectType ?? null,
+      from: filters.from ?? null,
+      to: filters.to ?? null,
     })
     total = Number(page.total) || 0
     const batch = Array.isArray(page.items) ? page.items : []

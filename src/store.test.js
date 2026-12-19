@@ -260,6 +260,100 @@ describe('store', () => {
     assert.strictEqual(byLeadEmail.items[0].name, 'B')
   })
 
+  it('lists quotes and leads by projectType and createdAt range', async () => {
+    await store.writeQuotes([
+      {
+        id: 'd1d1d1d1-d1d1-4d1d-8d1d-d1d1d1d1d1d1',
+        createdAt: '2026-02-01T12:00:00.000Z',
+        projectType: 'landing',
+        addOnIds: [],
+        extraSections: '0',
+        min: 1,
+        max: 2,
+        status: 'draft',
+      },
+      {
+        id: 'd2d2d2d2-d2d2-4d2d-8d2d-d2d2d2d2d2d2',
+        createdAt: '2026-02-05T12:00:00.000Z',
+        projectType: 'website',
+        addOnIds: [],
+        extraSections: '0',
+        min: 3,
+        max: 4,
+        status: 'sent',
+      },
+      {
+        id: 'd3d3d3d3-d3d3-4d3d-8d3d-d3d3d3d3d3d3',
+        createdAt: '2026-02-10T12:00:00.000Z',
+        projectType: 'landing',
+        addOnIds: [],
+        extraSections: '0',
+        min: 5,
+        max: 6,
+        status: 'sent',
+      },
+    ])
+    const byType = await store.listQuotesRecent(10, {
+      projectType: 'landing',
+    })
+    assert.strictEqual(byType.total, 2)
+    assert.ok(byType.items.every((q) => q.projectType === 'landing'))
+
+    const byRange = await store.listQuotesRecent(10, {
+      from: '2026-02-05',
+      to: '2026-02-05',
+    })
+    assert.strictEqual(byRange.total, 1)
+    assert.strictEqual(
+      byRange.items[0].id,
+      'd2d2d2d2-d2d2-4d2d-8d2d-d2d2d2d2d2d2'
+    )
+
+    const combined = await store.listQuotesRecent(10, {
+      projectType: 'landing',
+      from: '2026-02-01',
+      to: '2026-02-05',
+    })
+    assert.strictEqual(combined.total, 1)
+    assert.strictEqual(
+      combined.items[0].id,
+      'd1d1d1d1-d1d1-4d1d-8d1d-d1d1d1d1d1d1'
+    )
+
+    await leadsStore.writeLeads([
+      {
+        id: 'e1e1e1e1-e1e1-4e1e-8e1e-e1e1e1e1e1e1',
+        createdAt: '2026-03-01T08:00:00.000Z',
+        name: 'P',
+        email: 'p@example.com',
+        message: 'm',
+        status: 'new',
+        projectType: 'website',
+      },
+      {
+        id: 'e2e2e2e2-e2e2-4e2e-8e2e-e2e2e2e2e2e2',
+        createdAt: '2026-03-08T08:00:00.000Z',
+        name: 'Q',
+        email: 'q@example.com',
+        message: 'm',
+        status: 'new',
+        projectType: 'landing',
+      },
+    ])
+    const leadType = await leadsStore.listLeadsRecent(10, {
+      projectType: 'website',
+    })
+    assert.strictEqual(leadType.total, 1)
+    assert.strictEqual(leadType.items[0].email, 'p@example.com')
+
+    const leadRange = await leadsStore.listLeadsRecent(10, {
+      from: '2026-03-08',
+      to: '2026-03-08',
+    })
+    assert.strictEqual(leadRange.total, 1)
+    assert.strictEqual(leadRange.items[0].name, 'Q')
+  })
+
   it('updateLeadById returns null for a missing id', async () => {
     const updated = await leadsStore.updateLeadById(
       '77777777-7777-4777-8777-777777777777',

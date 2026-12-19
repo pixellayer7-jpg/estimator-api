@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "PixelLayer estimator-api",
-    "version": "2.9.0",
+    "version": "2.10.0",
     "description": "Quote + lead CRM for PixelLayer. Default storage is SQLite; set DATABASE_URL for PostgreSQL. Public GET by quote UUID. Bearer auth via LIST_QUOTES_TOKEN (admin) and/or API_TOKENS (admin|crm|readonly). Backup and audit log are admin-only; backup is SQLite-only. Optional CRM change notify via NOTIFY_WEBHOOK_URL or Resend.",
     "contact": {
       "name": "PixelLayer L.L.C",
@@ -362,7 +362,7 @@
             "qualified": 0,
             "closed": 0
           },
-          "version": "2.9.0"
+          "version": "2.10.0"
         }
       }
     }
@@ -567,7 +567,7 @@
           "Export"
         ],
         "summary": "Download quotes as JSON or CSV",
-        "description": "Requires list permission. Optional `status` / `q` filters. Caps at 5000 rows. Attachment download.",
+        "description": "Requires list permission. Optional `status` / `q` / `projectType` / `from` / `to` filters. Caps at 5000 rows. Attachment download.",
         "security": [
           {
             "bearerAuth": []
@@ -606,6 +606,37 @@
               "type": "string",
               "maxLength": 100
             }
+          },
+          {
+            "name": "projectType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "landing",
+                "website",
+                "dashboard"
+              ]
+            },
+            "description": "Filter by project type (landing | website | dashboard)"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive createdAt start (UTC calendar day, YYYY-MM-DD)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive createdAt end (UTC calendar day, YYYY-MM-DD)"
           }
         ],
         "responses": {
@@ -613,7 +644,7 @@
             "description": "File download (application/json or text/csv)"
           },
           "400": {
-            "description": "Invalid format or status"
+            "description": "Invalid format, status, projectType, or date range"
           },
           "401": {
             "description": "Unauthorized when tokens configured"
@@ -627,7 +658,7 @@
           "Export"
         ],
         "summary": "Download leads as JSON or CSV",
-        "description": "Requires list permission. Optional `status` / `q` filters. Caps at 5000 rows. Attachment download.",
+        "description": "Requires list permission. Optional `status` / `q` / `projectType` / `from` / `to` filters. Caps at 5000 rows. Attachment download.",
         "security": [
           {
             "bearerAuth": []
@@ -666,6 +697,37 @@
               "type": "string",
               "maxLength": 100
             }
+          },
+          {
+            "name": "projectType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "landing",
+                "website",
+                "dashboard"
+              ]
+            },
+            "description": "Filter by project type (landing | website | dashboard)"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive createdAt start (UTC calendar day, YYYY-MM-DD)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive createdAt end (UTC calendar day, YYYY-MM-DD)"
           }
         ],
         "responses": {
@@ -673,7 +735,7 @@
             "description": "File download (application/json or text/csv)"
           },
           "400": {
-            "description": "Invalid format or status"
+            "description": "Invalid format, status, projectType, or date range"
           },
           "401": {
             "description": "Unauthorized when tokens configured"
@@ -766,7 +828,7 @@
                           "count": 0
                         }
                       ],
-                      "version": "2.9.0"
+                      "version": "2.10.0"
                     }
                   }
                 }
@@ -785,7 +847,7 @@
           "Quotes"
         ],
         "summary": "List recent quotes (optional Bearer)",
-        "description": "Newest first. Supports `limit`, `offset`, optional `status`, and `q` (matches quoteRef or id).",
+        "description": "Newest first. Supports `limit`, `offset`, optional `status`, `q` (quoteRef or id), `projectType`, and `from`/`to` (UTC YYYY-MM-DD on createdAt).",
         "security": [
           {
             "bearerAuth": []
@@ -833,14 +895,45 @@
               "maxLength": 100
             },
             "description": "Case-insensitive search on quoteRef or id"
+          },
+          {
+            "name": "projectType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "landing",
+                "website",
+                "dashboard"
+              ]
+            },
+            "description": "Filter by project type (landing | website | dashboard)"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive createdAt start (UTC calendar day, YYYY-MM-DD)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive createdAt end (UTC calendar day, YYYY-MM-DD)"
           }
         ],
         "responses": {
           "200": {
-            "description": "{ count, total, limit, offset, status, q, items } — items omit summary"
+            "description": "{ count, total, limit, offset, status, q, projectType, from, to, items } — items omit summary"
           },
           "400": {
-            "description": "Invalid status"
+            "description": "Invalid status, projectType, or date range"
           },
           "401": {
             "description": "Unauthorized when LIST_QUOTES_TOKEN is set",
@@ -1013,7 +1106,7 @@
           "Leads"
         ],
         "summary": "List recent leads (optional Bearer)",
-        "description": "Newest first. Supports `limit`, `offset`, optional `status`, and `q` (name, email, or quoteRef).",
+        "description": "Newest first. Supports `limit`, `offset`, optional `status`, `q` (name, email, or quoteRef), `projectType`, and `from`/`to` (UTC YYYY-MM-DD on createdAt).",
         "security": [
           {
             "bearerAuth": []
@@ -1061,14 +1154,45 @@
               "maxLength": 100
             },
             "description": "Case-insensitive search on name, email, or quoteRef"
+          },
+          {
+            "name": "projectType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "landing",
+                "website",
+                "dashboard"
+              ]
+            },
+            "description": "Filter by project type (landing | website | dashboard)"
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive createdAt start (UTC calendar day, YYYY-MM-DD)"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Inclusive createdAt end (UTC calendar day, YYYY-MM-DD)"
           }
         ],
         "responses": {
           "200": {
-            "description": "{ count, total, limit, offset, status, q, items }"
+            "description": "{ count, total, limit, offset, status, q, projectType, from, to, items }"
           },
           "400": {
-            "description": "Invalid status"
+            "description": "Invalid status, projectType, or date range"
           },
           "401": {
             "description": "Unauthorized when token set"

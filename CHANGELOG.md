@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.10.0
+
+- Lists + export: optional `projectType` and inclusive UTC `from`/`to` (YYYY-MM-DD on `createdAt`) for quotes and leads
+- Invalid type/range → 400; responses echo `projectType` / `from` / `to`
+- OpenAPI + README updated; SQLite and Postgres drivers share the same filters
+
 ## 2.9.0
 
 - Notify: optional email/webhook on `lead.created`, `quote.patch`, and `lead.patch`
