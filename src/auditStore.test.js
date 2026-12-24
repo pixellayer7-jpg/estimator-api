@@ -74,6 +74,12 @@ describe('auditStore', () => {
     assert.strictEqual(filtered.total, 1)
     assert.strictEqual(filtered.items[0].role, 'crm')
 
+    const byResource = await listAuditEvents(10, {
+      resourceId: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+    })
+    assert.strictEqual(byResource.total, 1)
+    assert.strictEqual(byResource.items[0].action, 'quote.patch')
+
     const badDetail = page.items.find((e) => e.action === 'lead.patch')
     assert.strictEqual(badDetail.detail, '{not-json')
 

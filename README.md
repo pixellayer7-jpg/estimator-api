@@ -7,7 +7,7 @@ Minimal **Node.js + Fastify** service for **PixelLayer** to **save** calculator 
 
 **Live frontends:** [Landing](https://pixellayer7-jpg.github.io/1/) · [Quote calculator](https://pixellayer7-jpg.github.io/project-estimator/) · [CRM admin](https://pixellayer7-jpg.github.io/project-estimator/?admin=1) (wire with `VITE_QUOTE_API_URL` / `VITE_LEAD_API_URL` + CORS when deployed).
 
-## What it does (v2.11.0)
+## What it does (v2.12.0)
 
 | Method  | Path                    | Auth                | Description                                                                                                                                                                  |
 | ------- | ----------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -18,7 +18,7 @@ Minimal **Node.js + Fastify** service for **PixelLayer** to **save** calculator 
 | `GET`   | `/api/v1/stats`         | —                   | `{ totalQuotes, totalLeads, quotesByStatus, leadsByStatus, version }`                                                                                                        |
 | `GET`   | `/api/v1/stats/series`  | —                   | Created-at time series (`grain=day\|week`, `days` 1–90); filled `{ bucket, count }` for quotes and leads                                                                     |
 | `GET`   | `/api/v1/backup`        | Admin Bearer        | Download SQLite snapshot (`application/vnd.sqlite3`). Needs admin token (503 if none configured). Offline: `npm run backup`                                                  |
-| `GET`   | `/api/v1/audit`         | Admin (if tokens)   | Audit log for successful PATCH + backup (`limit` / `offset` / optional `action`). Open in local/dev when no tokens are set                                                   |
+| `GET`   | `/api/v1/audit`         | Admin (if tokens)   | Audit log for successful PATCH + backup (`limit` / `offset` / optional `action` / `resourceId`). Open in local/dev when no tokens are set                                    |
 | `GET`   | `/api/v1/export/quotes` | list role           | Download all matching quotes as JSON or CSV (`format`, optional `status` / `q` / `projectType` / `from` / `to`). Attachment + `X-Export-Count`; capped at 5000 rows (10/min) |
 | `GET`   | `/api/v1/export/leads`  | list role           | Same for leads                                                                                                                                                               |
 | `GET`   | `/api/v1/quotes`        | Bearer if token set | List quotes (newest first); `limit` 1–100, `offset`, optional `status` / `q` / `projectType` / `from`/`to` (UTC YYYY-MM-DD). Echoes filters; items omit `summary`            |

@@ -74,12 +74,20 @@ export async function listAuditEvents(limit = 20, options = {}) {
   const offset = Math.max(0, Math.floor(Number(options.offset)) || 0)
   const action =
     typeof options.action === 'string' && options.action ? options.action : null
+  const resourceId =
+    typeof options.resourceId === 'string' && options.resourceId
+      ? options.resourceId
+      : null
 
   const where = []
   const params = []
   if (action) {
     where.push('action = ?')
     params.push(action)
+  }
+  if (resourceId) {
+    where.push('resource_id = ?')
+    params.push(resourceId)
   }
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : ''
 

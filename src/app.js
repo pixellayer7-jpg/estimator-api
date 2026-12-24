@@ -563,12 +563,19 @@ export function buildOpenApiDocument(version) {
               schema: { type: 'string', enum: AUDIT_ACTIONS },
               description: 'Filter by action',
             },
+            {
+              name: 'resourceId',
+              in: 'query',
+              schema: { type: 'string', maxLength: 128 },
+              description: 'Filter by quote, lead, or backup resource id',
+            },
           ],
           responses: {
             200: {
-              description: '{ count, total, limit, offset, action, items }',
+              description:
+                '{ count, total, limit, offset, action, resourceId, items }',
             },
-            400: { description: 'Invalid action' },
+            400: { description: 'Invalid action or resourceId' },
             401: { description: 'Unauthorized when tokens configured' },
             403: { description: 'Authenticated but role cannot audit' },
           },
@@ -1017,7 +1024,7 @@ export default async function buildApp(options = {}) {
       statsSeries: 'GET /api/v1/stats/series?grain=day|week&days=',
       me: 'GET /api/v1/me',
       backup: 'GET /api/v1/backup',
-      audit: 'GET /api/v1/audit?limit=20&offset=0&action=',
+      audit: 'GET /api/v1/audit?limit=20&offset=0&action=&resourceId=',
       exportQuotes:
         'GET /api/v1/export/quotes?format=json|csv&status=&q=&projectType=&from=&to=',
       exportLeads:
@@ -1077,13 +1084,23 @@ export default async function buildApp(options = {}) {
       }
       action = a
     }
-    const page = await listAuditEvents(limit, { offset, action })
+    let resourceId = null
+    const rawResourceId = request.query?.resourceId
+    if (rawResourceId !== undefined && rawResourceId !== '') {
+      const id = String(rawResourceId).trim()
+      if (!/^[\w./:-]{1,128}$/.test(id)) {
+        return reply.code(400).send({ error: 'Invalid resourceId' })
+      }
+      resourceId = id
+    }
+    const page = await listAuditEvents(limit, { offset, action, resourceId })
     return {
       count: page.items.length,
       total: page.total,
       limit: page.limit,
       offset: page.offset,
       action,
+      resourceId,
       items: page.items,
     }
   })

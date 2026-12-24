@@ -50,7 +50,7 @@ describe('estimator-api', () => {
     const res = await app.inject({ method: 'GET', url: '/' })
     assert.strictEqual(res.statusCode, 200)
     assert.strictEqual(res.headers['x-content-type-options'], 'nosniff')
-    assert.strictEqual(res.headers['x-api-version'], '2.11.0')
+    assert.strictEqual(res.headers['x-api-version'], '2.12.0')
     const body = JSON.parse(res.body)
     assert.strictEqual(body.service, 'estimator-api')
     assert.ok(body.links?.landing)
@@ -65,7 +65,7 @@ describe('estimator-api', () => {
     const body = JSON.parse(res.body)
     assert.strictEqual(body.ok, true)
     assert.strictEqual(body.storage, 'ready')
-    assert.strictEqual(body.version, '2.11.0')
+    assert.strictEqual(body.version, '2.12.0')
     assert.strictEqual(body.storageDriver, 'sqlite')
     assert.strictEqual(body.notifyConfigured, false)
   })
@@ -751,7 +751,7 @@ describe('estimator-api', () => {
     assert.ok(typeof body.totalLeads === 'number')
     assert.ok(body.quotesByStatus)
     assert.ok(body.leadsByStatus)
-    assert.strictEqual(body.version, '2.11.0')
+    assert.strictEqual(body.version, '2.12.0')
   })
 
   it('GET /api/v1/stats/series returns day/week buckets', async () => {
@@ -795,7 +795,7 @@ describe('estimator-api', () => {
     assert.strictEqual(dayBody.leads.length, 7)
     assert.ok(dayBody.quotes.some((b) => b.count >= 1))
     assert.ok(dayBody.leads.some((b) => b.count >= 1))
-    assert.strictEqual(dayBody.version, '2.11.0')
+    assert.strictEqual(dayBody.version, '2.12.0')
 
     const week = await app.inject({
       url: '/api/v1/stats/series?grain=week&days=21',
@@ -1440,5 +1440,19 @@ describe('estimator-api', () => {
 
     const bad = await app.inject({ url: '/api/v1/audit?action=nope' })
     assert.strictEqual(bad.statusCode, 400)
+
+    const byResource = await app.inject({
+      url: `/api/v1/audit?resourceId=${id}&limit=20`,
+    })
+    assert.strictEqual(byResource.statusCode, 200)
+    const resourcePage = JSON.parse(byResource.body)
+    assert.strictEqual(resourcePage.resourceId, id)
+    assert.ok(resourcePage.items.length >= 1)
+    assert.ok(resourcePage.items.every((e) => e.resourceId === id))
+
+    const badResource = await app.inject({
+      url: '/api/v1/audit?resourceId=not a valid id',
+    })
+    assert.strictEqual(badResource.statusCode, 400)
   })
 })

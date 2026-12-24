@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.12.0
+
+- Audit: `GET /api/v1/audit` accepts optional `resourceId` (quote, lead, or backup id); invalid values return 400
+- Responses echo `resourceId`; SQLite and Postgres list queries apply the same filter
+- OpenAPI + README updated
+
 ## 2.11.0
 
 - Production: `NODE_ENV=production` requires `LIST_QUOTES_TOKEN` or `API_TOKENS`; process exits if neither is set
