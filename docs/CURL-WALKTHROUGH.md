@@ -58,7 +58,7 @@ Save the returned `id`. Then:
 curl -s http://localhost:3000/api/v1/quotes/<QUOTE_ID>
 ```
 
-Note `loadQuery` / `links.calculator` — that UUID is the public share surface (no Bearer).
+Note `loadQuery` / `links.calculator` — that UUID is the public share surface (no Bearer). Internal CRM `notes` are omitted there unless a valid Bearer token is sent.
 
 ---
 
@@ -108,17 +108,17 @@ Expect `totalQuotes` / `totalLeads` increased; `quotesByStatus.sent` and `leadsB
 
 ## Talking points
 
-| Point                                            | Why it matters                             |
-| ------------------------------------------------ | ------------------------------------------ |
-| Public `GET /quotes/:id` vs Bearer list/PATCH    | Share links stay open; CRM stays gated     |
-| JSON Schema + UUID validation                    | Invalid bodies → 400; bad ids → 400        |
-| `node:sqlite` default (Node 22+, no native)      | Zero-ops demo; WAL file under `DATA_DIR`   |
-| Postgres via `DATABASE_URL`                      | Same API; multi-instance / managed DB      |
-| `/health` → `storageDriver` / `notifyConfigured` | Prove storage + optional CRM email channel |
-| Optional notify (Formspree webhook / Resend)     | Lead create + PATCH never blocked by mail  |
-| `GET /api/v1/backup` (Bearer, SQLite-only)       | Gated snapshot; 501 on Postgres            |
-| `npm run test:e2e` (Playwright request)          | Real HTTP: quote → lead → PATCH → backup   |
-| `links.calculator` / `links.contact`             | Frontend deep-links from API response      |
+| Point                                            | Why it matters                                                |
+| ------------------------------------------------ | ------------------------------------------------------------- |
+| Public `GET /quotes/:id` vs Bearer list/PATCH    | Share links stay open without internal notes; CRM stays gated |
+| JSON Schema + UUID validation                    | Invalid bodies → 400; bad ids → 400                           |
+| `node:sqlite` default (Node 22+, no native)      | Zero-ops demo; WAL file under `DATA_DIR`                      |
+| Postgres via `DATABASE_URL`                      | Same API; multi-instance / managed DB                         |
+| `/health` → `storageDriver` / `notifyConfigured` | Prove storage + optional CRM email channel                    |
+| Optional notify (Formspree webhook / Resend)     | Lead create + PATCH never blocked by mail                     |
+| `GET /api/v1/backup` (Bearer, SQLite-only)       | Gated snapshot; 501 on Postgres                               |
+| `npm run test:e2e` (Playwright request)          | Real HTTP: quote → lead → PATCH → backup                      |
+| `links.calculator` / `links.contact`             | Frontend deep-links from API response                         |
 
 **30-second storage pitch:** “Default is Node’s built-in `node:sqlite` — no `better-sqlite3`, no Alpine build pain. Set `DATABASE_URL` when you want Postgres; clients and OpenAPI stay identical.”
 

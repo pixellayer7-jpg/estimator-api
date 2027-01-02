@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "PixelLayer estimator-api",
-    "version": "2.12.0",
+    "version": "2.13.0",
     "description": "Quote + lead CRM for PixelLayer. Default storage is SQLite; set DATABASE_URL for PostgreSQL. Public GET by quote UUID. Bearer auth via LIST_QUOTES_TOKEN (admin) and/or API_TOKENS (admin|crm|readonly). Backup and audit log are admin-only; backup is SQLite-only. Optional CRM change notify via NOTIFY_WEBHOOK_URL or Resend.",
     "contact": {
       "name": "PixelLayer L.L.C",
@@ -362,7 +362,7 @@
             "qualified": 0,
             "closed": 0
           },
-          "version": "2.12.0"
+          "version": "2.13.0"
         }
       }
     }
@@ -837,7 +837,7 @@
                           "count": 0
                         }
                       ],
-                      "version": "2.12.0"
+                      "version": "2.13.0"
                     }
                   }
                 }
@@ -1011,6 +1011,13 @@
           "Quotes"
         ],
         "summary": "Get quote by UUID (public share link)",
+        "description": "Public responses omit internal CRM `notes`. Send a valid Bearer token (any role) to include them. A missing or invalid token returns the public view.",
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ],
         "parameters": [
           {
             "name": "id",
@@ -1025,7 +1032,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Quote record"
+            "description": "Quote record; `notes` is present only with a valid Bearer token"
           },
           "400": {
             "description": "Invalid id",

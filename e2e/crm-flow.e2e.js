@@ -84,6 +84,22 @@ test.describe('CRM API flow (real HTTP)', () => {
     expect(lBody.notes).toBe('Called once')
   })
 
+  test('quote notes stay hidden from the public share link', async ({
+    request,
+  }) => {
+    const url = `/api/v1/quotes/${quoteId}`
+    const pub = await request.get(url)
+    expect(pub.status()).toBe(200)
+    const pubBody = await pub.json()
+    expect(pubBody.status).toBe('sent')
+    expect(pubBody).not.toHaveProperty('notes')
+
+    const authed = await request.get(url, {
+      headers: { Authorization: `Bearer ${E2E_TOKEN}` },
+    })
+    expect((await authed.json()).notes).toBe('E2E follow-up')
+  })
+
   test('list + stats require/reflect CRM state', async ({ request }) => {
     const denied = await request.get('/api/v1/quotes?limit=5')
     expect(denied.status()).toBe(401)

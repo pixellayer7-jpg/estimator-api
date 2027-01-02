@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.13.0
+
+- Privacy: public `GET /api/v1/quotes/:id` omits internal CRM `notes`
+- A valid Bearer token (admin, crm, or readonly) still receives `notes`, with `Cache-Control: private, no-store`
+- Missing or invalid tokens get the public view, including in local open mode; CRM lists and exports are unchanged
+- OpenAPI + README updated; `@fastify/rate-limit` 11.3.1 and `globals` 17.15.1
+
 ## 2.12.0
 
 - Audit: `GET /api/v1/audit` accepts optional `resourceId` (quote, lead, or backup id); invalid values return 400

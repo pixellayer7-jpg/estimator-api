@@ -809,9 +809,15 @@ export function buildOpenApiDocument(version) {
         get: {
           tags: ['Quotes'],
           summary: 'Get quote by UUID (public share link)',
+          description:
+            'Public responses omit internal CRM `notes`. Send a valid Bearer token (any role) to include them. A missing or invalid token returns the public view.',
+          security: [{}, ...bearer],
           parameters: [uuidParam],
           responses: {
-            200: { description: 'Quote record' },
+            200: {
+              description:
+                'Quote record; `notes` is present only with a valid Bearer token',
+            },
             400: {
               description: 'Invalid id',
               content: {
@@ -1375,7 +1381,13 @@ export default async function buildApp(options = {}) {
     }
     const row = await findQuoteById(id)
     if (!row) return reply.code(404).send({ error: 'Not found' })
-    return row
+    // Internal CRM notes need a valid token, even in local open mode.
+    if (authenticate(request)?.permissions.list) {
+      return reply.header('Cache-Control', 'private, no-store').send(row)
+    }
+    const publicRow = { ...row }
+    delete publicRow.notes
+    return publicRow
   })
 
   app.patch(

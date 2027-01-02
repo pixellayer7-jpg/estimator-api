@@ -50,7 +50,7 @@ describe('estimator-api', () => {
     const res = await app.inject({ method: 'GET', url: '/' })
     assert.strictEqual(res.statusCode, 200)
     assert.strictEqual(res.headers['x-content-type-options'], 'nosniff')
-    assert.strictEqual(res.headers['x-api-version'], '2.12.0')
+    assert.strictEqual(res.headers['x-api-version'], '2.13.0')
     const body = JSON.parse(res.body)
     assert.strictEqual(body.service, 'estimator-api')
     assert.ok(body.links?.landing)
@@ -65,7 +65,7 @@ describe('estimator-api', () => {
     const body = JSON.parse(res.body)
     assert.strictEqual(body.ok, true)
     assert.strictEqual(body.storage, 'ready')
-    assert.strictEqual(body.version, '2.12.0')
+    assert.strictEqual(body.version, '2.13.0')
     assert.strictEqual(body.storageDriver, 'sqlite')
     assert.strictEqual(body.notifyConfigured, false)
   })
@@ -751,7 +751,7 @@ describe('estimator-api', () => {
     assert.ok(typeof body.totalLeads === 'number')
     assert.ok(body.quotesByStatus)
     assert.ok(body.leadsByStatus)
-    assert.strictEqual(body.version, '2.12.0')
+    assert.strictEqual(body.version, '2.13.0')
   })
 
   it('GET /api/v1/stats/series returns day/week buckets', async () => {
@@ -795,7 +795,7 @@ describe('estimator-api', () => {
     assert.strictEqual(dayBody.leads.length, 7)
     assert.ok(dayBody.quotes.some((b) => b.count >= 1))
     assert.ok(dayBody.leads.some((b) => b.count >= 1))
-    assert.strictEqual(dayBody.version, '2.12.0')
+    assert.strictEqual(dayBody.version, '2.13.0')
 
     const week = await app.inject({
       url: '/api/v1/stats/series?grain=week&days=21',
@@ -1018,6 +1018,30 @@ describe('estimator-api', () => {
 
     const list = await app.inject({ url: `/api/v1/quotes?q=${id.slice(0, 8)}` })
     assert.strictEqual(JSON.parse(list.body).items[0].notes, 'Call Monday')
+
+    const url = `/api/v1/quotes/${id}`
+    const open = JSON.parse((await app.inject({ url })).body)
+    assert.strictEqual(open.id, id)
+    assert.ok(!Object.hasOwn(open, 'notes'))
+
+    const prevApi = process.env.API_TOKENS
+    process.env.API_TOKENS = 'readonly:ro-notes'
+    try {
+      for (const headers of [{}, { authorization: 'Bearer wrong' }]) {
+        const res = await app.inject({ url, headers })
+        assert.strictEqual(res.statusCode, 200)
+        assert.ok(!Object.hasOwn(JSON.parse(res.body), 'notes'))
+      }
+      const authed = await app.inject({
+        url,
+        headers: { authorization: 'Bearer ro-notes' },
+      })
+      assert.strictEqual(JSON.parse(authed.body).notes, 'Call Monday')
+      assert.strictEqual(authed.headers['cache-control'], 'private, no-store')
+    } finally {
+      if (prevApi === undefined) delete process.env.API_TOKENS
+      else process.env.API_TOKENS = prevApi
+    }
 
     const leadPost = await app.inject({
       method: 'POST',
